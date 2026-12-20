@@ -208,10 +208,20 @@
           <div class="step-card export-card">
             <h2 class="step-title">4. 편집 실행</h2>
 
-            <label class="option-check" style="margin-bottom: 0;">
-              <input type="checkbox" id="mute-audio" />
-              <span>오디오(소리) 제거하기 (미체크 시 원본 오디오 자동 유지)</span>
-            </label>
+            <div class="export-card-controls inline-controls">
+              <label class="option-check" style="margin-bottom: 0; flex: 1;">
+                <input type="checkbox" id="mute-audio" />
+                <span>오디오(소리) 제거하기</span>
+              </label>
+              <div class="gif-field inline-field">
+                <label for="video-format-select">변환 형식</label>
+                <select id="video-format-select" aria-label="변환 파일 형식">
+                  <option value="mp4" selected>MP4 (.mp4)</option>
+                  <option value="webm">WebM (.webm)</option>
+                  <option value="mov">MOV (.mov)</option>
+                </select>
+              </div>
+            </div>
 
             <button type="button" id="process-btn" class="btn btn-primary" disabled>편집 실행</button>
 
@@ -228,12 +238,7 @@
               <video id="result-video" controls playsinline style="display: none;"></video>
             </div>
 
-            <div class="download-row">
-              <select id="video-format-select" aria-label="변환 파일 형식">
-                <option value="mp4" selected>MP4 (.mp4)</option>
-                <option value="webm">WebM (.webm)</option>
-                <option value="mov">MOV (.mov)</option>
-              </select>
+            <div class="card-action-row">
               <a id="download-video-link" class="btn btn-primary" download="edited_clip.mp4" style="pointer-events: none; opacity: 0.5;">MP4 다운로드</a>
             </div>
           </div>
