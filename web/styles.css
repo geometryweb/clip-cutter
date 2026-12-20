@@ -735,6 +735,17 @@ textarea {
 .export-card-controls .gif-field.inline-field label {
   white-space: nowrap;
   flex-shrink: 0;
+  font-size: 13px;
+}
+
+.export-card-controls .gif-field.inline-field select {
+  height: 30px;
+  padding: 0 6px;
+  font-size: 13px;
+}
+
+.export-card .option-check {
+  min-height: 30px;
 }
 
 .export-card-controls .gif-field select {
