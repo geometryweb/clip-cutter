@@ -725,6 +725,18 @@ textarea {
   min-width: 140px;
 }
 
+.export-card-controls .gif-field.inline-field {
+  flex-direction: row;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+
+.export-card-controls .gif-field.inline-field label {
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
 .export-card-controls .gif-field select {
   width: 100%;
   min-width: 0;
