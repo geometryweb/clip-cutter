@@ -396,7 +396,7 @@ if (seekMenuCutLeft) {
     if (end > 0) {
       deleteRanges.push({ start: 0, end });
       renderDeleteList();
-      runExport("video");
+      runExport("video", true);
     }
   });
 }
@@ -408,7 +408,7 @@ if (seekMenuCutRight) {
     if (videoDuration > start) {
       deleteRanges.push({ start, end: videoDuration });
       renderDeleteList();
-      runExport("video");
+      runExport("video", true);
     }
   });
 }
@@ -902,7 +902,7 @@ const GIF_QUALITY_PRESETS = {
   mid: { fps: 8, colors: 64 }
 };
 
-async function runExport(mode) {
+async function runExport(mode, applyToPreview = false) {
   if (!selectedFile || !ffmpeg || !ffmpeg.loaded) return;
 
   const keepRanges = computeKeepRanges(videoDuration, deleteRanges);
@@ -1031,6 +1031,19 @@ async function runExport(mode) {
       downloadVideoLink.textContent = `${fmtLabel} 다운로드`;
       setDownloadEnabled(downloadVideoLink, true);
       setActiveProgress(100, `${fmtLabel} 편집이 완료되었습니다!`);
+
+      if (applyToPreview) {
+        selectedFile = new File([outputBlob], `edited_${baseName}.${fmt}`, { type: mimeType });
+        if (currentObjectURL) URL.revokeObjectURL(currentObjectURL);
+        currentObjectURL = outputURL;
+        deleteRanges = [];
+        cropRect = null;
+        currentBox = null;
+        renderDeleteList();
+        updateCropInfoText();
+        videoPlayer.src = outputURL;
+        cropCtx.clearRect(0, 0, cropOverlay.width, cropOverlay.height);
+      }
     }
   } catch (error) {
     console.error("편집/변환 오류:", error);
