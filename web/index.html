@@ -202,40 +202,17 @@
           </ul>
         </section>
 
-        <!-- 4. 실행 및 결과 다운로드 영역 -->
+        <!-- 4. 편집 실행 및 결과 다운로드 영역 (1: 공통 실행 / 2: 영상 결과 / 3: GIF 결과) -->
         <section id="export-section" class="step-card">
-          <h2 class="step-title">4. 편집 실행 및 다운로드</h2>
+          <h2 class="step-title">4. 편집 실행</h2>
 
           <label class="option-check">
             <input type="checkbox" id="mute-audio" checked />
             <span>오디오(소리) 제거하기 (오디오 트랙 없는 영상 오류 방지 / GIF 변환용 추천)</span>
           </label>
 
-          <div class="gif-options-row">
-            <div class="gif-field">
-              <label for="gif-scale-select">출력 크기 (GIF)</label>
-              <select id="gif-scale-select">
-                <option value="1" selected>원본 크기 (100%)</option>
-                <option value="0.8">80%</option>
-                <option value="0.6">60%</option>
-                <option value="0.5">50%</option>
-                <option value="0.4">40%</option>
-                <option value="0.2">20%</option>
-              </select>
-            </div>
-            <div class="gif-field">
-              <label for="gif-quality-select">GIF 품질</label>
-              <select id="gif-quality-select">
-                <option value="high">최상 (15 FPS / 256색)</option>
-                <option value="good" selected>우수 (12 FPS / 128색)</option>
-                <option value="mid">중간 (8 FPS / 64색)</option>
-              </select>
-            </div>
-          </div>
-
           <div class="export-actions">
-            <button type="button" id="process-btn" class="btn btn-primary btn-exec" disabled>동영상 자르기 실행</button>
-            <button type="button" id="process-gif-btn" class="btn btn-secondary btn-exec" disabled>GIF로 변환 실행</button>
+            <button type="button" id="process-btn" class="btn btn-primary btn-exec" disabled>실행하기</button>
           </div>
 
           <div class="progress-wrap">
@@ -245,11 +222,62 @@
             <p id="progress-text" class="progress-text">대기 중</p>
           </div>
 
-          <div id="result-area" class="result-area" style="display: none;">
-            <h3 id="result-title">편집 완료된 영상</h3>
-            <video id="result-video" controls playsinline style="display: none;"></video>
-            <img id="result-gif" alt="변환된 GIF 미리보기" style="display: none;" />
-            <a id="download-link" class="btn btn-primary btn-exec" download="edited_clip.mp4">편집된 MP4 다운로드</a>
+          <div class="export-grid">
+            <!-- 2번: MP4 / WebM / MOV 결과 미리보기 -->
+            <div class="export-card">
+              <h3 id="video-result-title" class="export-card-title">MP4 결과 미리보기</h3>
+              <div class="export-card-controls">
+                <div class="gif-field">
+                  <label for="video-format-select">변환 파일 형식</label>
+                  <select id="video-format-select">
+                    <option value="mp4" selected>MP4 (.mp4)</option>
+                    <option value="webm">WebM (.webm)</option>
+                    <option value="mov">MOV (.mov)</option>
+                  </select>
+                </div>
+              </div>
+              <div class="preview-box">
+                <span id="video-preview-placeholder" class="preview-placeholder">실행하기를 누르면 변환된 영상이 여기에 표시됩니다.</span>
+                <video id="result-video" controls playsinline style="display: none;"></video>
+              </div>
+              <div class="card-action-row">
+                <a id="download-video-link" class="btn btn-primary" download="edited_clip.mp4" style="pointer-events: none; opacity: 0.5;">MP4 결과 다운로드</a>
+              </div>
+            </div>
+
+            <!-- 3번: GIF 결과 미리보기 -->
+            <div class="export-card">
+              <h3 class="export-card-title">GIF 결과 미리보기</h3>
+              <div class="export-card-controls">
+                <div class="gif-field">
+                  <label for="gif-scale-select">GIF 출력 크기</label>
+                  <select id="gif-scale-select">
+                    <option value="1" selected>원본 크기 (100%)</option>
+                    <option value="0.8">80%</option>
+                    <option value="0.6">60%</option>
+                    <option value="0.5">50%</option>
+                    <option value="0.4">40%</option>
+                    <option value="0.2">20%</option>
+                  </select>
+                </div>
+                <div class="gif-field">
+                  <label for="gif-quality-select">GIF 품질</label>
+                  <select id="gif-quality-select">
+                    <option value="high">최상 (15 FPS / 256색)</option>
+                    <option value="good" selected>우수 (12 FPS / 128색)</option>
+                    <option value="mid">중간 (8 FPS / 64색)</option>
+                  </select>
+                </div>
+              </div>
+              <div class="preview-box">
+                <span id="gif-preview-placeholder" class="preview-placeholder">GIF 변환 버튼을 누르면 결과가 여기에 표시됩니다.</span>
+                <img id="result-gif" alt="변환된 GIF 미리보기" style="display: none;" />
+              </div>
+              <div class="card-action-row">
+                <button type="button" id="process-gif-btn" class="btn btn-secondary" disabled>GIF 변환</button>
+                <a id="download-gif-link" class="btn btn-primary" download="edited_clip.gif" style="pointer-events: none; opacity: 0.5;">GIF 다운로드</a>
+              </div>
+            </div>
           </div>
         </section>
       </div>
