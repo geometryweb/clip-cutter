@@ -402,7 +402,45 @@ const ctrlMuteBtn = document.getElementById("ctrl-mute-btn");
 const seekContextMenu = document.getElementById("seek-context-menu");
 const seekMenuCutLeft = document.getElementById("seek-menu-cut-left");
 const seekMenuCutRight = document.getElementById("seek-menu-cut-right");
+const seekMenuUndo = document.getElementById("seek-menu-undo");
+const seekMenuRedo = document.getElementById("seek-menu-redo");
 const seekMenuClose = document.getElementById("seek-menu-close");
+
+let undoStack = [];
+let redoStack = [];
+
+function saveDeleteHistory() {
+  undoStack.push(deleteRanges.map((r) => ({ ...r })));
+  redoStack = [];
+}
+
+function undoDelete() {
+  if (undoStack.length === 0) return;
+  redoStack.push(deleteRanges.map((r) => ({ ...r })));
+  deleteRanges = undoStack.pop();
+  renderDeleteList();
+}
+
+function redoDelete() {
+  if (redoStack.length === 0) return;
+  undoStack.push(deleteRanges.map((r) => ({ ...r })));
+  deleteRanges = redoStack.pop();
+  renderDeleteList();
+}
+
+if (seekMenuUndo) {
+  seekMenuUndo.addEventListener("click", () => {
+    undoDelete();
+    hideSeekContextMenu();
+  });
+}
+
+if (seekMenuRedo) {
+  seekMenuRedo.addEventListener("click", () => {
+    redoDelete();
+    hideSeekContextMenu();
+  });
+}
 const filmstripSection = document.getElementById("filmstrip-section");
 const filmstripBar = document.getElementById("filmstrip-bar");
 const filmstripBarFill = document.getElementById("filmstrip-bar-fill");
@@ -518,6 +556,7 @@ if (seekMenuCutLeft) {
     const end = parseFloat(videoPlayer.currentTime.toFixed(2));
     hideSeekContextMenu();
     if (end > 0) {
+      saveDeleteHistory();
       deleteRanges.push({ start: 0, end });
       renderDeleteList();
       // 삭제 구간을 즉시 건너뛰어 남는 시작 위치로 이동
@@ -532,6 +571,7 @@ if (seekMenuCutRight) {
     const start = parseFloat(videoPlayer.currentTime.toFixed(2));
     hideSeekContextMenu();
     if (videoDuration > start) {
+      saveDeleteHistory();
       deleteRanges.push({ start, end: videoDuration });
       renderDeleteList();
       updateFilmstripPlayhead();
@@ -639,8 +679,10 @@ function resetAllState() {
   cropCtx.clearRect(0, 0, cropOverlay.width, cropOverlay.height);
   videoInfo.textContent = "선택된 파일이 없습니다.";
   cropInfo.textContent = "선택 영역: 전체 화면 (원본 유지)";
-  delStartInput.value = "0";
-  delEndInput.value = "0";
+  if (delStartInput) delStartInput.value = "0";
+  if (delEndInput) delEndInput.value = "0";
+  undoStack = [];
+  redoStack = [];
   videoProgressBarFill.style.width = "0%";
   videoProgressText.textContent = "대기 중";
   gifProgressBarFill.style.width = "0%";
@@ -690,8 +732,8 @@ videoInput.addEventListener("change", (event) => {
   videoPlayer.onloadedmetadata = () => {
     videoDuration = videoPlayer.duration;
     videoInfo.textContent = `파일명: ${file.name} | 해상도: ${videoPlayer.videoWidth}x${videoPlayer.videoHeight} | 길이: ${videoDuration.toFixed(2)}초`;
-    delEndInput.max = videoDuration.toFixed(2);
-    delStartInput.max = videoDuration.toFixed(2);
+    if (delEndInput) delEndInput.max = videoDuration.toFixed(2);
+    if (delStartInput) delStartInput.max = videoDuration.toFixed(2);
     ctrlSeek.max = videoDuration;
     ctrlSeek.value = 0;
     ctrlTime.textContent = `0:00 / ${formatTime(videoDuration)}`;
@@ -966,31 +1008,38 @@ resetCropBtn.addEventListener("click", () => {
 // =========================================================
 // 4. 삭제 구간(앞, 뒤, 중간) 관리
 // =========================================================
-setStartCurrentBtn.addEventListener("click", () => {
-  delStartInput.value = videoPlayer.currentTime.toFixed(2);
-});
+if (setStartCurrentBtn) {
+  setStartCurrentBtn.addEventListener("click", () => {
+    if (delStartInput) delStartInput.value = videoPlayer.currentTime.toFixed(2);
+  });
+}
 
-setEndCurrentBtn.addEventListener("click", () => {
-  delEndInput.value = videoPlayer.currentTime.toFixed(2);
-});
+if (setEndCurrentBtn) {
+  setEndCurrentBtn.addEventListener("click", () => {
+    if (delEndInput) delEndInput.value = videoPlayer.currentTime.toFixed(2);
+  });
+}
 
-addDeleteRangeBtn.addEventListener("click", () => {
-  if (!selectedFile || videoDuration <= 0) {
-    alert("먼저 동영상 파일을 불러와 주세요.");
-    return;
-  }
+if (addDeleteRangeBtn) {
+  addDeleteRangeBtn.addEventListener("click", () => {
+    if (!selectedFile || videoDuration <= 0) {
+      alert("먼저 동영상 파일을 불러와 주세요.");
+      return;
+    }
 
-  const start = parseFloat(delStartInput.value);
-  const end = parseFloat(delEndInput.value);
+    const start = parseFloat(delStartInput.value);
+    const end = parseFloat(delEndInput.value);
 
-  if (isNaN(start) || isNaN(end) || start < 0 || end > videoDuration || start >= end) {
-    alert("올바른 시작 시간과 종료 시간을 입력하세요. (시작 시간은 종료 시간보다 작아야 합니다.)");
-    return;
-  }
+    if (isNaN(start) || isNaN(end) || start < 0 || end > videoDuration || start >= end) {
+      alert("올바른 시작 시간과 종료 시간을 입력하세요. (시작 시간은 종료 시간보다 작아야 합니다.)");
+      return;
+    }
 
-  deleteRanges.push({ start, end });
-  renderDeleteList();
-});
+    saveDeleteHistory();
+    deleteRanges.push({ start, end });
+    renderDeleteList();
+  });
+}
 
 function renderDeleteList() {
   updateFilmstripOverlays();
