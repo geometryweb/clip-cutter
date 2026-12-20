@@ -1071,6 +1071,7 @@ if (addDeleteRangeBtn) {
 
 function renderDeleteList() {
   updateFilmstripOverlays();
+  if (!deleteListEl) return;
   deleteListEl.innerHTML = "";
   if (deleteRanges.length === 0) {
     const empty = document.createElement("li");
