@@ -403,15 +403,18 @@ const seekContextMenu = document.getElementById("seek-context-menu");
 const seekMenuCutLeft = document.getElementById("seek-menu-cut-left");
 const seekMenuCutRight = document.getElementById("seek-menu-cut-right");
 const seekMenuClose = document.getElementById("seek-menu-close");
+const filmstripSection = document.getElementById("filmstrip-section");
+const filmstripBar = document.getElementById("filmstrip-bar");
+const filmstripBarFill = document.getElementById("filmstrip-bar-fill");
 const filmstripWrap = document.getElementById("filmstrip-wrap");
 const filmstripFrames = document.getElementById("filmstrip-frames");
 const filmstripOverlays = document.getElementById("filmstrip-overlays");
 const filmstripPlayhead = document.getElementById("filmstrip-playhead");
 
 async function generateFilmstrip(videoUrl, duration) {
-  if (!filmstripWrap || !filmstripFrames || !duration || !isFinite(duration)) return;
+  if (!filmstripSection || !filmstripFrames || !duration || !isFinite(duration)) return;
   filmstripFrames.innerHTML = "";
-  filmstripWrap.hidden = false;
+  filmstripSection.hidden = false;
 
   const frameCount = 12;
   const tempVideo = document.createElement("video");
@@ -466,27 +469,41 @@ function updateFilmstripOverlays() {
 }
 
 function updateFilmstripPlayhead() {
-  if (!filmstripPlayhead || !videoDuration) return;
+  if (!videoDuration) return;
   const pct = Math.max(0, Math.min(100, (videoPlayer.currentTime / videoDuration) * 100));
-  filmstripPlayhead.style.left = `${pct}%`;
+  if (filmstripPlayhead) filmstripPlayhead.style.left = `${pct}%`;
+  if (filmstripBarFill) filmstripBarFill.style.width = `${pct}%`;
 }
 
-if (filmstripWrap) {
-  filmstripWrap.addEventListener("click", (e) => {
-    if (!selectedFile || !videoDuration) return;
-    const rect = filmstripWrap.getBoundingClientRect();
-    const ratio = Math.max(0, Math.min(1, (e.clientX - rect.left) / rect.width));
-    videoPlayer.currentTime = ratio * videoDuration;
-    ctrlSeek.value = videoPlayer.currentTime;
-    ctrlTime.textContent = `${formatTime(videoPlayer.currentTime)} / ${formatTime(videoDuration)}`;
-    updateFilmstripPlayhead();
+function handleFilmstripSeekAndMenu(targetEl, clientX) {
+  if (!selectedFile || !videoDuration || !targetEl) return;
+  const rect = targetEl.getBoundingClientRect();
+  const ratio = Math.max(0, Math.min(1, (clientX - rect.left) / rect.width));
+  videoPlayer.currentTime = ratio * videoDuration;
+  ctrlSeek.value = videoPlayer.currentTime;
+  ctrlTime.textContent = `${formatTime(videoPlayer.currentTime)} / ${formatTime(videoDuration)}`;
+  updateFilmstripPlayhead();
+  showSeekContextMenu(ratio);
+}
+
+[filmstripBar, filmstripWrap].forEach((el) => {
+  if (!el) return;
+  el.addEventListener("pointerup", (e) => {
+    handleFilmstripSeekAndMenu(el, e.clientX);
   });
-}
+  el.addEventListener("touchend", (e) => {
+    const touch = e.changedTouches && e.changedTouches[0];
+    if (touch) handleFilmstripSeekAndMenu(el, touch.clientX);
+  });
+});
 
-function showSeekContextMenu() {
+function showSeekContextMenu(ratioOverride) {
   if (!seekContextMenu || !selectedFile || !videoDuration) return;
-  const ratio = Math.max(0, Math.min(1, parseFloat(ctrlSeek.value) / videoDuration));
-  // 슬라이더 위치 근처에 표시하되 양쪽 끝에서 잘리지 않게 제한
+  const ratio =
+    typeof ratioOverride === "number"
+      ? Math.max(0, Math.min(1, ratioOverride))
+      : Math.max(0, Math.min(1, videoPlayer.currentTime / videoDuration));
+  // 양쪽 끝에서 잘리지 않게 제한
   const clampedPct = Math.max(22, Math.min(78, ratio * 100));
   seekContextMenu.style.left = `${clampedPct}%`;
   seekContextMenu.hidden = false;
@@ -495,9 +512,6 @@ function showSeekContextMenu() {
 function hideSeekContextMenu() {
   if (seekContextMenu) seekContextMenu.hidden = true;
 }
-
-ctrlSeek.addEventListener("pointerup", showSeekContextMenu);
-ctrlSeek.addEventListener("touchend", showSeekContextMenu);
 
 if (seekMenuCutLeft) {
   seekMenuCutLeft.addEventListener("click", () => {
@@ -531,7 +545,10 @@ if (seekMenuClose) {
 
 document.addEventListener("click", (e) => {
   if (!seekContextMenu || seekContextMenu.hidden) return;
-  if (!seekContextMenu.contains(e.target) && e.target !== ctrlSeek) {
+  const insideFilm =
+    (filmstripBar && filmstripBar.contains(e.target)) ||
+    (filmstripWrap && filmstripWrap.contains(e.target));
+  if (!seekContextMenu.contains(e.target) && !insideFilm) {
     hideSeekContextMenu();
   }
 });
@@ -639,9 +656,11 @@ function resetAllState() {
   if (gifPreviewPlaceholder) gifPreviewPlaceholder.style.display = "inline";
   setDownloadEnabled(downloadVideoLink, false);
   setDownloadEnabled(downloadGifLink, false);
-  if (filmstripWrap) filmstripWrap.hidden = true;
+  if (filmstripSection) filmstripSection.hidden = true;
+  if (filmstripBarFill) filmstripBarFill.style.width = "0%";
   if (filmstripFrames) filmstripFrames.innerHTML = "";
   if (filmstripOverlays) filmstripOverlays.innerHTML = "";
+  hideSeekContextMenu();
   renderDeleteList();
 }
 

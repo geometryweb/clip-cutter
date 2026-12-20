@@ -161,26 +161,31 @@
               <canvas id="crop-overlay"></canvas>
               <button type="button" id="crop-apply-btn" class="crop-apply-btn" hidden>크롭 적용</button>
             </div>
-            <!-- 영상 아래 분리된 커스텀 컨트롤바 (영상을 가리지 않음) -->
+            <!-- 영상 아래 분리된 커스텀 컨트롤바 (재생 진행 전용) -->
             <div id="custom-controls" class="custom-video-controls">
               <button type="button" id="ctrl-play-btn" class="ctrl-btn" title="재생/일시정지" disabled>&#9654;</button>
               <div class="ctrl-seek-wrap">
                 <input type="range" id="ctrl-seek" class="ctrl-seek" min="0" max="100" step="0.01" value="0" disabled />
-                <div id="seek-context-menu" class="seek-context-menu" hidden>
-                  <button type="button" id="seek-menu-cut-left" class="seek-menu-btn">왼쪽 잘라내기</button>
-                  <button type="button" id="seek-menu-cut-right" class="seek-menu-btn">오른쪽 잘라내기</button>
-                  <button type="button" id="seek-menu-close" class="seek-menu-btn">닫기</button>
-                </div>
               </div>
               <span id="ctrl-time" class="ctrl-time">0:00 / 0:00</span>
               <button type="button" id="ctrl-mute-btn" class="ctrl-btn" title="음소거" disabled>&#128266;</button>
             </div>
 
-            <!-- 카메라 필름 스트립 (삭제 구간 / 남는 구간 / 재생 위치 시각화) -->
-            <div id="filmstrip-wrap" class="filmstrip-wrap" hidden>
-              <div id="filmstrip-frames" class="filmstrip-frames"></div>
-              <div id="filmstrip-overlays" class="filmstrip-overlays"></div>
-              <div id="filmstrip-playhead" class="filmstrip-playhead"></div>
+            <!-- 필름 전용 상태바 + 카메라 필름 스트립 (클릭 후 떼면 왼쪽/오른쪽 자르기/취소 메뉴 표시) -->
+            <div id="filmstrip-section" class="filmstrip-section" hidden>
+              <div id="filmstrip-bar" class="filmstrip-bar" title="클릭 후 떼면 자르기 메뉴가 열립니다">
+                <div id="filmstrip-bar-fill" class="filmstrip-bar-fill"></div>
+              </div>
+              <div id="filmstrip-wrap" class="filmstrip-wrap" title="클릭 후 떼면 자르기 메뉴가 열립니다">
+                <div id="filmstrip-frames" class="filmstrip-frames"></div>
+                <div id="filmstrip-overlays" class="filmstrip-overlays"></div>
+                <div id="filmstrip-playhead" class="filmstrip-playhead"></div>
+              </div>
+              <div id="seek-context-menu" class="seek-context-menu" hidden>
+                <button type="button" id="seek-menu-cut-left" class="seek-menu-btn">왼쪽 자르기</button>
+                <button type="button" id="seek-menu-cut-right" class="seek-menu-btn">오른쪽 자르기</button>
+                <button type="button" id="seek-menu-close" class="seek-menu-btn">취소</button>
+              </div>
             </div>
           </div>
 
