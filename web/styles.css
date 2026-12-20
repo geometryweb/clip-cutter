@@ -54,10 +54,10 @@
 }
 
 [data-accent="rose"] {
-  --accent: #e11d48;
-  --accent-hover: #be123c;
-  --accent-soft: #fff1f2;
-  --accent-border: #fecdd3;
+  --accent: #ec4899;
+  --accent-hover: #db2777;
+  --accent-soft: #fdf2f8;
+  --accent-border: #fbcfe8;
 }
 
 /* 다크 모드 */
@@ -96,8 +96,8 @@
 }
 
 [data-theme="dark"][data-accent="rose"] {
-  --accent-soft: rgba(225, 29, 72, 0.18);
-  --accent-border: rgba(251, 113, 133, 0.38);
+  --accent-soft: rgba(244, 114, 182, 0.18);
+  --accent-border: rgba(249, 168, 212, 0.38);
 }
 
 * {
