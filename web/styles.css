@@ -54,10 +54,10 @@
 }
 
 [data-accent="rose"] {
-  --accent: #ec4899;
-  --accent-hover: #db2777;
-  --accent-soft: #fdf2f8;
-  --accent-border: #fbcfe8;
+  --accent: #e6509c;
+  --accent-hover: #d13d88;
+  --accent-soft: #fdf2f7;
+  --accent-border: #f7c6de;
 }
 
 /* 다크 모드 */
