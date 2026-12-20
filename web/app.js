@@ -503,7 +503,9 @@ if (seekMenuCutLeft) {
     if (end > 0) {
       deleteRanges.push({ start: 0, end });
       renderDeleteList();
-      runExport("video", true);
+      // 삭제 구간을 즉시 건너뛰어 남는 시작 위치로 이동
+      videoPlayer.currentTime = Math.min(videoDuration, end);
+      updateFilmstripPlayhead();
     }
   });
 }
@@ -515,7 +517,7 @@ if (seekMenuCutRight) {
     if (videoDuration > start) {
       deleteRanges.push({ start, end: videoDuration });
       renderDeleteList();
-      runExport("video", true);
+      updateFilmstripPlayhead();
     }
   });
 }
@@ -567,6 +569,19 @@ videoPlayer.addEventListener("ended", () => {
 
 videoPlayer.addEventListener("timeupdate", () => {
   if (!videoDuration) return;
+  // 비파괴 편집 미리보기: 재생 중 삭제 구간에 들어가면 다음 남는 구간으로 즉시 건너뜀
+  if (!videoPlayer.paused && deleteRanges.length > 0) {
+    const t = videoPlayer.currentTime;
+    const hit = deleteRanges.find((r) => t >= r.start && t < r.end);
+    if (hit) {
+      if (hit.end >= videoDuration - 0.05) {
+        videoPlayer.pause();
+        videoPlayer.currentTime = Math.max(0, hit.start);
+      } else {
+        videoPlayer.currentTime = hit.end;
+      }
+    }
+  }
   ctrlSeek.value = videoPlayer.currentTime;
   ctrlTime.textContent = `${formatTime(videoPlayer.currentTime)} / ${formatTime(videoDuration)}`;
   updateFilmstripPlayhead();
