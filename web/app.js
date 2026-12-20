@@ -49,12 +49,29 @@ const videoProgressText = document.getElementById("video-progress-text");
 const gifProgressBarFill = document.getElementById("gif-progress-bar-fill");
 const gifProgressText = document.getElementById("gif-progress-text");
 let activeExportMode = "video";
+let activeMaxPercent = 0;
+let gifTotalFrames = 1;
+let gifLogPhase = "idle"; // "idle" | "encoding"
 
-function setActiveProgress(percent, text) {
+function setActiveProgress(percent, text, allowReset = false) {
   const bar = activeExportMode === "gif" ? gifProgressBarFill : videoProgressBarFill;
   const label = activeExportMode === "gif" ? gifProgressText : videoProgressText;
-  if (bar && typeof percent === "number") bar.style.width = `${percent}%`;
-  if (label && text) label.textContent = text;
+  if (typeof percent === "number") {
+    const clamped = Math.max(0, Math.min(100, Math.round(percent)));
+    if (allowReset) {
+      activeMaxPercent = clamped;
+    } else {
+      activeMaxPercent = Math.max(activeMaxPercent, clamped);
+    }
+    if (bar) bar.style.width = `${activeMaxPercent}%`;
+    if (label && text) {
+      label.textContent = text;
+    } else if (label && !text) {
+      label.textContent = activeExportMode === "gif" ? `GIF 변환 중... ${activeMaxPercent}%` : `변환 진행 중... ${activeMaxPercent}%`;
+    }
+  } else if (label && text) {
+    label.textContent = text;
+  }
 }
 
 const resultVideo = document.getElementById("result-video");
@@ -289,11 +306,23 @@ async function getFfmpeg(showStatus = true) {
     const instance = new FFmpeg();
 
     instance.on("log", ({ message }) => {
-      if (message) lastLogBuffer += message + "\n";
+      if (!message) return;
+      lastLogBuffer += message + "\n";
+
+      if (activeExportMode === "gif" && gifLogPhase === "encoding") {
+        const frameMatch = message.match(/frame=\s*(\d+)/);
+        if (frameMatch && gifTotalFrames > 0) {
+          const curFrame = parseInt(frameMatch[1], 10);
+          const ratio = Math.min(1, curFrame / gifTotalFrames);
+          const pct = Math.max(10, Math.min(99, Math.round(10 + ratio * 89)));
+          setActiveProgress(pct, `GIF 변환 중... ${pct}%`);
+        }
+      }
     });
 
     instance.on("progress", ({ progress }) => {
-      const percent = Math.max(0, Math.min(100, Math.round(progress * 100)));
+      if (activeExportMode === "gif" && gifLogPhase === "encoding") return;
+      const percent = Math.max(0, Math.min(99, Math.round(progress * 100)));
       setActiveProgress(percent, `변환 진행 중... ${percent}%`);
     });
 
@@ -834,7 +863,7 @@ async function runExport(mode) {
 
   processBtn.disabled = true;
   processGifBtn.disabled = true;
-  setActiveProgress(0, "영상을 메모리에 불러오는 중...");
+  setActiveProgress(5, "영상을 메모리에 불러오는 중...", true);
 
   const inputName = "input.mp4";
   const outputName = isGif ? "output.gif" : `output.${fmt}`;
@@ -888,6 +917,10 @@ async function runExport(mode) {
     if (isGif) {
       const scale = parseFloat(gifScaleSelect.value) || 1;
       const preset = GIF_QUALITY_PRESETS[gifQualitySelect.value] || GIF_QUALITY_PRESETS.good;
+      const keepDuration = keepRanges.reduce((sum, seg) => sum + Math.max(0, seg.end - seg.start), 0);
+      gifTotalFrames = Math.max(1, Math.round(keepDuration * preset.fps));
+      gifLogPhase = "encoding";
+
       filterParts.push(
         `[outv]fps=${preset.fps},scale=trunc(iw*${scale}/2)*2:trunc(ih*${scale}/2)*2,split[s0][s1];` +
           `[s0]palettegen=max_colors=${preset.colors}:stats_mode=full[p];` +
@@ -895,6 +928,7 @@ async function runExport(mode) {
       );
       args = ["-i", inputName, "-filter_complex", filterParts.join(";"), "-map", "[gifout]", "-loop", "0", outputName];
     } else {
+      gifLogPhase = "idle";
       args = ["-i", inputName, "-filter_complex", filterParts.join(";"), "-map", "[outv]"];
       if (!muteAudio) {
         args.push("-map", "[outa]");
@@ -910,8 +944,12 @@ async function runExport(mode) {
       }
     }
 
-    setActiveProgress(undefined, isGif ? "FFmpeg로 GIF 변환 중..." : `FFmpeg로 ${fmtLabel} 변환 중...`);
-    await ffmpeg.exec(args);
+    setActiveProgress(10, isGif ? "GIF 변환 중... 10%" : `FFmpeg로 ${fmtLabel} 변환 중...`);
+    try {
+      await ffmpeg.exec(args);
+    } finally {
+      gifLogPhase = "idle";
+    }
 
     const outputData = await ffmpeg.readFile(outputName);
     const baseName = selectedFile.name.replace(/\.[^/.]+$/, "");
