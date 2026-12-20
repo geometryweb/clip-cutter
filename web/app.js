@@ -1192,10 +1192,19 @@ async function runExport(mode, applyToPreview = false) {
       gifTotalFrames = Math.max(1, Math.round(keepDuration * preset.fps));
       gifLogPhase = "encoding";
 
+      const srcW = cropRect ? cropRect.w : videoPlayer.videoWidth;
+      const srcH = cropRect ? cropRect.h : videoPlayer.videoHeight;
+      const targetW = Math.max(2, Math.floor((srcW * scale) / 2) * 2);
+      const targetH = Math.max(2, Math.floor((srcH * scale) / 2) * 2);
+
       filterParts.push(
-        `[outv]fps=${preset.fps},scale=trunc(iw*${scale}/2)*2:trunc(ih*${scale}/2)*2,split[s0][s1];` +
-          `[s0]palettegen=max_colors=${preset.colors}:stats_mode=full[p];` +
-          `[s1][p]paletteuse=dither=sierra2_4a:diff_mode=rectangle[gifout]`
+        `[outv]fps=${preset.fps},scale=${targetW}:${targetH}:flags=lanczos,split[s0][s1]`
+      );
+      filterParts.push(
+        `[s0]palettegen=max_colors=${preset.colors}:stats_mode=full[p]`
+      );
+      filterParts.push(
+        `[s1][p]paletteuse=dither=sierra2_4a:diff_mode=rectangle[gifout]`
       );
       args = ["-i", inputName, "-filter_complex", filterParts.join(";"), "-map", "[gifout]", "-loop", "0", outputName];
     } else {
@@ -1264,11 +1273,14 @@ async function runExport(mode, applyToPreview = false) {
     }
   } catch (error) {
     console.error("편집/변환 오류:", error);
+    if (lastLogBuffer) {
+      console.error("[FFmpeg log tail]", lastLogBuffer.slice(-1000));
+    }
     setActiveProgress(
       undefined,
       isGif
-        ? "GIF 변환 중 오류가 발생했습니다."
-        : `${fmtLabel} 변환 오류가 발생했습니다. 오디오가 없는 영상이라면 '오디오(소리) 제거하기'를 체크해 주세요.`
+        ? "GIF 변환 중 오류가 발생했습니다. (브라우저 콘솔에서 상세 로그 확인)"
+        : `${fmtLabel} 변환 오류가 발생했습니다.`
     );
   } finally {
     try {
