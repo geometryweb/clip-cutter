@@ -138,12 +138,18 @@ const MODAL_CONTENT = {
     `
   },
   license: {
-    title: "오픈소스 라이선스",
+    title: "오픈 소스 라이선스 안내",
     body: `
-      <p>본 앱은 아래의 오픈소스 기술을 사용합니다.</p>
-      <p>- <strong>FFmpeg / FFmpeg.wasm</strong> (@ffmpeg/ffmpeg, @ffmpeg/core): LGPL / GPL 라이선스 조건에 따라 사용됩니다.</p>
-      <p>- <strong>아이콘 및 UI</strong>: 외부 아이콘 라이브러리 없이 순수 HTML, CSS, 인라인 SVG로 제작되었습니다.</p>
-      <p>- 상세 소스코드 및 저장소 정보는 GitHub 저장소(clip-cutter)에서 확인할 수 있습니다.</p>
+      <p>이 웹 앱은 동영상 변환 및 처리를 위해 오픈 소스 소프트웨어인 FFmpeg 및 ffmpeg.wasm을 사용합니다.</p>
+      <p>- <strong>FFmpeg</strong>: GNU GPL v2 이상 / LGPL v2.1 이상 라이선스<br />
+      공식 사이트: <a href="https://ffmpeg.org" target="_blank" rel="noopener noreferrer">ffmpeg.org</a><br />
+      소스코드: <a href="https://github.com/FFmpeg/FFmpeg" target="_blank" rel="noopener noreferrer">github.com/FFmpeg/FFmpeg</a></p>
+      <p>- <strong>ffmpeg.wasm (@ffmpeg/ffmpeg, @ffmpeg/core, @ffmpeg/util)</strong>: MIT 라이선스<br />
+      소스코드: <a href="https://github.com/ffmpegwasm/ffmpeg.wasm" target="_blank" rel="noopener noreferrer">github.com/ffmpegwasm/ffmpeg.wasm</a></p>
+      <p>- <strong>x264 (libx264)</strong>: GNU GPL v2 이상 라이선스 (FFmpeg WASM 빌드 내 포함)<br />
+      공식 사이트: <a href="https://www.videolan.org/developers/x264.html" target="_blank" rel="noopener noreferrer">videolan.org/developers/x264.html</a></p>
+      <p>- <strong>UI 및 아이콘</strong>: 외부 아이콘 라이브러리 없이 순수 HTML, CSS, JavaScript 및 인라인 SVG로 제작되었습니다.</p>
+      <p style="margin-top:10px; font-size:13px;">※ 이 앱은 모든 영상 처리를 사용자의 웹 브라우저 내부에서만 수행하며, 영상 파일을 외부 서버로 전송하거나 저장하지 않습니다.</p>
     `
   },
   help: {
