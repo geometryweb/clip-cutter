@@ -77,8 +77,36 @@ const processBtn = document.getElementById("process-btn");
 const processGifBtn = document.getElementById("process-gif-btn");
 const videoProgressBarFill = document.getElementById("video-progress-bar-fill");
 const videoProgressText = document.getElementById("video-progress-text");
+const videoElapsedText = document.getElementById("video-elapsed-text");
 const gifProgressBarFill = document.getElementById("gif-progress-bar-fill");
 const gifProgressText = document.getElementById("gif-progress-text");
+const gifElapsedText = document.getElementById("gif-elapsed-text");
+let elapsedTimerId = null;
+let exportStartTime = 0;
+
+function formatElapsed(ms) {
+  const totalSec = Math.max(0, Math.floor(ms / 1000));
+  const m = Math.floor(totalSec / 60);
+  const s = totalSec % 60;
+  return `${String(m).padStart(2, "0")}분 ${String(s).padStart(2, "0")}초`;
+}
+
+function startElapsedTimer(isGif) {
+  stopElapsedTimer();
+  exportStartTime = Date.now();
+  const el = isGif ? gifElapsedText : videoElapsedText;
+  if (el) el.textContent = "00분 00초";
+  elapsedTimerId = setInterval(() => {
+    if (el) el.textContent = formatElapsed(Date.now() - exportStartTime);
+  }, 500);
+}
+
+function stopElapsedTimer() {
+  if (elapsedTimerId !== null) {
+    clearInterval(elapsedTimerId);
+    elapsedTimerId = null;
+  }
+}
 let activeExportMode = "video";
 let activeMaxPercent = 0;
 let gifTotalFrames = 1;
@@ -1134,6 +1162,7 @@ async function runExport(mode, applyToPreview = false) {
 
   processBtn.disabled = true;
   processGifBtn.disabled = true;
+  startElapsedTimer(isGif);
   setActiveProgress(5, "영상을 메모리에 불러오는 중...", true);
 
   const inputName = "input.mp4";
@@ -1301,6 +1330,7 @@ async function runExport(mode, applyToPreview = false) {
         : `${fmtLabel} 변환 오류가 발생했습니다.`
     );
   } finally {
+    stopElapsedTimer();
     try {
       await ffmpeg.deleteFile(inputName);
     } catch (_) {}

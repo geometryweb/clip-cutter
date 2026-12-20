@@ -1073,13 +1073,29 @@ textarea {
   margin-top: 12px;
 }
 
+.progress-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
 .progress-bar-bg {
-  width: 100%;
+  flex: 1;
+  min-width: 0;
   height: 10px;
   background-color: var(--accent-soft);
   border: 1px solid var(--accent-border);
   border-radius: 999px;
   overflow: hidden;
+}
+
+.progress-elapsed {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--text-secondary);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  flex-shrink: 0;
 }
 
 .progress-bar-fill {
