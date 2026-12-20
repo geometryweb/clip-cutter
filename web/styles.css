@@ -602,6 +602,31 @@ textarea {
   touch-action: none;
 }
 
+.crop-apply-btn {
+  position: absolute;
+  z-index: 30;
+  height: 32px;
+  padding: 0 12px;
+  border: 1px solid #38bdf8;
+  border-radius: 6px;
+  background-color: #0284c7;
+  color: #ffffff;
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+  white-space: nowrap;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.4);
+  transition: background-color 0.15s ease;
+}
+
+.crop-apply-btn:hover {
+  background-color: #0369a1;
+}
+
+.crop-apply-btn[hidden] {
+  display: none;
+}
+
 .crop-controls {
   margin-top: 10px;
   display: flex;

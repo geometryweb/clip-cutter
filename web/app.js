@@ -27,6 +27,34 @@ const cropOverlay = document.getElementById("crop-overlay");
 const cropCtx = cropOverlay.getContext("2d");
 const cropInfo = document.getElementById("crop-info");
 const resetCropBtn = document.getElementById("reset-crop-btn");
+const cropApplyBtn = document.getElementById("crop-apply-btn");
+
+function updateCropApplyButton(box) {
+  if (!cropApplyBtn) return;
+  if (!box || box.w < 10 || box.h < 10) {
+    cropApplyBtn.hidden = true;
+    return;
+  }
+  const btnW = 86;
+  const btnH = 32;
+  let left = box.x + box.w + 8;
+  if (left + btnW > cropOverlay.width) {
+    left = Math.max(4, box.x + box.w - btnW - 6);
+  }
+  const top = Math.max(4, Math.min(cropOverlay.height - btnH - 4, box.y + box.h - btnH));
+  cropApplyBtn.style.left = `${left}px`;
+  cropApplyBtn.style.top = `${top}px`;
+  cropApplyBtn.hidden = false;
+}
+
+if (cropApplyBtn) {
+  cropApplyBtn.addEventListener("click", (e) => {
+    e.stopPropagation();
+    if (!cropRect || !selectedFile || !ffmpeg || !ffmpeg.loaded) return;
+    cropApplyBtn.hidden = true;
+    runExport("video", true);
+  });
+}
 
 const delStartInput = document.getElementById("del-start");
 const delEndInput = document.getElementById("del-end");
@@ -748,6 +776,9 @@ function handleDragEnd() {
   if (cropRect) {
     const snapped = getDisplayBoxFromCropRect();
     drawCropBox(snapped.x, snapped.y, snapped.w, snapped.h);
+    updateCropApplyButton(snapped);
+  } else {
+    updateCropApplyButton(null);
   }
 }
 
@@ -794,6 +825,7 @@ resetCropBtn.addEventListener("click", () => {
   cropRect = null;
   currentBox = null;
   cropCtx.clearRect(0, 0, cropOverlay.width, cropOverlay.height);
+  updateCropApplyButton(null);
   updateCropInfoText();
 });
 
@@ -1043,6 +1075,7 @@ async function runExport(mode, applyToPreview = false) {
         updateCropInfoText();
         videoPlayer.src = outputURL;
         cropCtx.clearRect(0, 0, cropOverlay.width, cropOverlay.height);
+        updateCropApplyButton(null);
       }
     }
   } catch (error) {
