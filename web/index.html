@@ -175,6 +175,13 @@
               <span id="ctrl-time" class="ctrl-time">0:00 / 0:00</span>
               <button type="button" id="ctrl-mute-btn" class="ctrl-btn" title="음소거" disabled>&#128266;</button>
             </div>
+
+            <!-- 카메라 필름 스트립 (삭제 구간 / 남는 구간 / 재생 위치 시각화) -->
+            <div id="filmstrip-wrap" class="filmstrip-wrap" hidden>
+              <div id="filmstrip-frames" class="filmstrip-frames"></div>
+              <div id="filmstrip-overlays" class="filmstrip-overlays"></div>
+              <div id="filmstrip-playhead" class="filmstrip-playhead"></div>
+            </div>
           </div>
 
           <div class="crop-controls">

@@ -400,6 +400,85 @@ const seekContextMenu = document.getElementById("seek-context-menu");
 const seekMenuCutLeft = document.getElementById("seek-menu-cut-left");
 const seekMenuCutRight = document.getElementById("seek-menu-cut-right");
 const seekMenuClose = document.getElementById("seek-menu-close");
+const filmstripWrap = document.getElementById("filmstrip-wrap");
+const filmstripFrames = document.getElementById("filmstrip-frames");
+const filmstripOverlays = document.getElementById("filmstrip-overlays");
+const filmstripPlayhead = document.getElementById("filmstrip-playhead");
+
+async function generateFilmstrip(videoUrl, duration) {
+  if (!filmstripWrap || !filmstripFrames || !duration || !isFinite(duration)) return;
+  filmstripFrames.innerHTML = "";
+  filmstripWrap.hidden = false;
+
+  const frameCount = 12;
+  const tempVideo = document.createElement("video");
+  tempVideo.src = videoUrl;
+  tempVideo.muted = true;
+  tempVideo.playsInline = true;
+  tempVideo.preload = "auto";
+
+  await new Promise((resolve) => {
+    tempVideo.onloadedmetadata = resolve;
+    tempVideo.onerror = resolve;
+  });
+
+  if (!tempVideo.videoWidth || !tempVideo.videoHeight) return;
+
+  const thumbH = 58;
+  const thumbW = Math.max(40, Math.round((tempVideo.videoWidth / tempVideo.videoHeight) * thumbH));
+  const canvas = document.createElement("canvas");
+  canvas.width = thumbW;
+  canvas.height = thumbH;
+  const ctx = canvas.getContext("2d");
+
+  for (let i = 0; i < frameCount; i++) {
+    const t = (duration * (i + 0.5)) / frameCount;
+    await new Promise((resolve) => {
+      tempVideo.onseeked = resolve;
+      tempVideo.currentTime = Math.min(duration - 0.01, Math.max(0, t));
+    });
+    ctx.drawImage(tempVideo, 0, 0, thumbW, thumbH);
+    const img = document.createElement("img");
+    img.src = canvas.toDataURL("image/jpeg", 0.65);
+    img.alt = `${t.toFixed(1)}초`;
+    filmstripFrames.appendChild(img);
+  }
+  updateFilmstripOverlays();
+  updateFilmstripPlayhead();
+}
+
+function updateFilmstripOverlays() {
+  if (!filmstripOverlays || !videoDuration) return;
+  filmstripOverlays.innerHTML = "";
+  deleteRanges.forEach((r) => {
+    const startPct = Math.max(0, Math.min(100, (r.start / videoDuration) * 100));
+    const endPct = Math.max(0, Math.min(100, (r.end / videoDuration) * 100));
+    if (endPct <= startPct) return;
+    const div = document.createElement("div");
+    div.className = "filmstrip-delete-zone";
+    div.style.left = `${startPct}%`;
+    div.style.width = `${endPct - startPct}%`;
+    filmstripOverlays.appendChild(div);
+  });
+}
+
+function updateFilmstripPlayhead() {
+  if (!filmstripPlayhead || !videoDuration) return;
+  const pct = Math.max(0, Math.min(100, (videoPlayer.currentTime / videoDuration) * 100));
+  filmstripPlayhead.style.left = `${pct}%`;
+}
+
+if (filmstripWrap) {
+  filmstripWrap.addEventListener("click", (e) => {
+    if (!selectedFile || !videoDuration) return;
+    const rect = filmstripWrap.getBoundingClientRect();
+    const ratio = Math.max(0, Math.min(1, (e.clientX - rect.left) / rect.width));
+    videoPlayer.currentTime = ratio * videoDuration;
+    ctrlSeek.value = videoPlayer.currentTime;
+    ctrlTime.textContent = `${formatTime(videoPlayer.currentTime)} / ${formatTime(videoDuration)}`;
+    updateFilmstripPlayhead();
+  });
+}
 
 function showSeekContextMenu() {
   if (!seekContextMenu || !selectedFile || !videoDuration) return;
@@ -490,12 +569,14 @@ videoPlayer.addEventListener("timeupdate", () => {
   if (!videoDuration) return;
   ctrlSeek.value = videoPlayer.currentTime;
   ctrlTime.textContent = `${formatTime(videoPlayer.currentTime)} / ${formatTime(videoDuration)}`;
+  updateFilmstripPlayhead();
 });
 
 ctrlSeek.addEventListener("input", () => {
   if (!videoDuration) return;
   videoPlayer.currentTime = parseFloat(ctrlSeek.value);
   ctrlTime.textContent = `${formatTime(videoPlayer.currentTime)} / ${formatTime(videoDuration)}`;
+  updateFilmstripPlayhead();
 });
 
 ctrlMuteBtn.addEventListener("click", () => {
@@ -540,6 +621,9 @@ function resetAllState() {
   if (gifPreviewPlaceholder) gifPreviewPlaceholder.style.display = "inline";
   setDownloadEnabled(downloadVideoLink, false);
   setDownloadEnabled(downloadGifLink, false);
+  if (filmstripWrap) filmstripWrap.hidden = true;
+  if (filmstripFrames) filmstripFrames.innerHTML = "";
+  if (filmstripOverlays) filmstripOverlays.innerHTML = "";
   renderDeleteList();
 }
 
@@ -576,6 +660,7 @@ videoInput.addEventListener("change", (event) => {
     ctrlTime.textContent = `0:00 / ${formatTime(videoDuration)}`;
     setControlsEnabled(true);
     syncOverlaySize();
+    generateFilmstrip(currentObjectURL, videoDuration).catch(() => {});
 
     if (ffmpeg && ffmpeg.loaded) {
       processBtn.disabled = false;
@@ -859,6 +944,7 @@ addDeleteRangeBtn.addEventListener("click", () => {
 });
 
 function renderDeleteList() {
+  updateFilmstripOverlays();
   deleteListEl.innerHTML = "";
   if (deleteRanges.length === 0) {
     const empty = document.createElement("li");
