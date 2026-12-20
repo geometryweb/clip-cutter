@@ -369,14 +369,15 @@ const ctrlSeek = document.getElementById("ctrl-seek");
 const ctrlTime = document.getElementById("ctrl-time");
 const ctrlMuteBtn = document.getElementById("ctrl-mute-btn");
 const seekContextMenu = document.getElementById("seek-context-menu");
-const seekMenuStart = document.getElementById("seek-menu-start");
-const seekMenuEnd = document.getElementById("seek-menu-end");
+const seekMenuCutLeft = document.getElementById("seek-menu-cut-left");
+const seekMenuCutRight = document.getElementById("seek-menu-cut-right");
+const seekMenuClose = document.getElementById("seek-menu-close");
 
 function showSeekContextMenu() {
   if (!seekContextMenu || !selectedFile || !videoDuration) return;
   const ratio = Math.max(0, Math.min(1, parseFloat(ctrlSeek.value) / videoDuration));
   // 슬라이더 위치 근처에 표시하되 양쪽 끝에서 잘리지 않게 제한
-  const clampedPct = Math.max(18, Math.min(82, ratio * 100));
+  const clampedPct = Math.max(22, Math.min(78, ratio * 100));
   seekContextMenu.style.left = `${clampedPct}%`;
   seekContextMenu.hidden = false;
 }
@@ -388,18 +389,30 @@ function hideSeekContextMenu() {
 ctrlSeek.addEventListener("pointerup", showSeekContextMenu);
 ctrlSeek.addEventListener("touchend", showSeekContextMenu);
 
-if (seekMenuStart) {
-  seekMenuStart.addEventListener("click", () => {
-    delStartInput.value = videoPlayer.currentTime.toFixed(2);
+if (seekMenuCutLeft) {
+  seekMenuCutLeft.addEventListener("click", () => {
+    const end = parseFloat(videoPlayer.currentTime.toFixed(2));
+    if (end > 0) {
+      deleteRanges.push({ start: 0, end });
+      renderDeleteList();
+    }
     hideSeekContextMenu();
   });
 }
 
-if (seekMenuEnd) {
-  seekMenuEnd.addEventListener("click", () => {
-    delEndInput.value = videoPlayer.currentTime.toFixed(2);
+if (seekMenuCutRight) {
+  seekMenuCutRight.addEventListener("click", () => {
+    const start = parseFloat(videoPlayer.currentTime.toFixed(2));
+    if (videoDuration > start) {
+      deleteRanges.push({ start, end: videoDuration });
+      renderDeleteList();
+    }
     hideSeekContextMenu();
   });
+}
+
+if (seekMenuClose) {
+  seekMenuClose.addEventListener("click", hideSeekContextMenu);
 }
 
 document.addEventListener("click", (e) => {
