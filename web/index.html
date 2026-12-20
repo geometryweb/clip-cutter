@@ -211,8 +211,31 @@
             <span>오디오(소리) 제거하기 (오디오 트랙 없는 영상 오류 방지 / GIF 변환용 추천)</span>
           </label>
 
+          <div class="gif-options-row">
+            <div class="gif-field">
+              <label for="gif-scale-select">출력 크기 (GIF)</label>
+              <select id="gif-scale-select">
+                <option value="1" selected>원본 크기 (100%)</option>
+                <option value="0.8">80%</option>
+                <option value="0.6">60%</option>
+                <option value="0.5">50%</option>
+                <option value="0.4">40%</option>
+                <option value="0.2">20%</option>
+              </select>
+            </div>
+            <div class="gif-field">
+              <label for="gif-quality-select">GIF 품질</label>
+              <select id="gif-quality-select">
+                <option value="high">최상 (15 FPS / 256색)</option>
+                <option value="good" selected>우수 (12 FPS / 128색)</option>
+                <option value="mid">중간 (8 FPS / 64색)</option>
+              </select>
+            </div>
+          </div>
+
           <div class="export-actions">
-            <button type="button" id="process-btn" class="btn btn-primary" disabled>동영상 자르기 실행</button>
+            <button type="button" id="process-btn" class="btn btn-primary btn-exec" disabled>동영상 자르기 실행</button>
+            <button type="button" id="process-gif-btn" class="btn btn-secondary btn-exec" disabled>GIF로 변환 실행</button>
           </div>
 
           <div class="progress-wrap">
@@ -223,9 +246,10 @@
           </div>
 
           <div id="result-area" class="result-area" style="display: none;">
-            <h3>편집 완료된 영상</h3>
-            <video id="result-video" controls playsinline></video>
-            <a id="download-link" class="btn btn-primary" download="edited_clip.mp4">편집된 MP4 다운로드</a>
+            <h3 id="result-title">편집 완료된 영상</h3>
+            <video id="result-video" controls playsinline style="display: none;"></video>
+            <img id="result-gif" alt="변환된 GIF 미리보기" style="display: none;" />
+            <a id="download-link" class="btn btn-primary btn-exec" download="edited_clip.mp4">편집된 MP4 다운로드</a>
           </div>
         </section>
       </div>

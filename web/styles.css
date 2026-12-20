@@ -660,11 +660,51 @@ textarea {
   cursor: pointer;
 }
 
+.gif-options-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-bottom: 12px;
+}
+
+.gif-field {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.gif-field label {
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--text-secondary);
+}
+
+.gif-field select {
+  min-width: 190px;
+  height: 38px;
+  padding: 0 10px;
+  border: 1px solid var(--accent-border);
+  border-radius: 8px;
+  background-color: var(--bg-card);
+  color: var(--text-primary);
+  font-size: 14px;
+  cursor: pointer;
+}
+
+.gif-field select:focus {
+  outline: none;
+  border-color: var(--accent);
+}
+
 .export-actions {
   display: flex;
   align-items: center;
   gap: 10px;
   flex-wrap: wrap;
+}
+
+.btn-exec {
+  min-width: 164px;
 }
 
 .progress-wrap {
@@ -697,6 +737,10 @@ textarea {
   margin-top: 16px;
   padding-top: 14px;
   border-top: 1px solid var(--accent-border);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
 }
 
 .result-area h3 {
@@ -706,13 +750,14 @@ textarea {
   color: var(--success);
 }
 
-#result-video {
+#result-video,
+#result-gif {
   max-width: 100%;
   max-height: 360px;
   border-radius: 8px;
   background-color: #000;
   display: block;
-  margin-bottom: 12px;
+  margin: 0 auto 12px;
 }
 
 /* 모달 */

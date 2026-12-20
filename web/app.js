@@ -36,11 +36,16 @@ const addDeleteRangeBtn = document.getElementById("add-delete-range-btn");
 const deleteListEl = document.getElementById("delete-list");
 
 const muteAudioCheckbox = document.getElementById("mute-audio");
+const gifScaleSelect = document.getElementById("gif-scale-select");
+const gifQualitySelect = document.getElementById("gif-quality-select");
 const processBtn = document.getElementById("process-btn");
+const processGifBtn = document.getElementById("process-gif-btn");
 const progressBarFill = document.getElementById("progress-bar-fill");
 const progressText = document.getElementById("progress-text");
 const resultArea = document.getElementById("result-area");
+const resultTitle = document.getElementById("result-title");
 const resultVideo = document.getElementById("result-video");
+const resultGif = document.getElementById("result-gif");
 const downloadLink = document.getElementById("download-link");
 
 const modalOverlay = document.getElementById("modal-overlay");
@@ -272,6 +277,7 @@ async function getFfmpeg(showStatus = true) {
     engineStatus.title = "모든 동영상 형식 변환 준비 완료";
     if (selectedFile) {
       processBtn.disabled = false;
+      processGifBtn.disabled = false;
     }
     return instance;
   })().catch((error) => {
@@ -381,6 +387,9 @@ function resetAllState() {
   progressText.textContent = "대기 중";
   clearFileBtn.disabled = true;
   processBtn.disabled = true;
+  processGifBtn.disabled = true;
+  resultVideo.style.display = "none";
+  resultGif.style.display = "none";
   renderDeleteList();
 }
 
@@ -419,6 +428,7 @@ videoInput.addEventListener("change", (event) => {
 
     if (ffmpeg && ffmpeg.loaded) {
       processBtn.disabled = false;
+      processGifBtn.disabled = false;
     }
   };
 });
@@ -761,9 +771,15 @@ function computeKeepRanges(duration, deletes) {
 }
 
 // =========================================================
-// 5. FFmpeg 실행 (구간 삭제 + 화면 크롭 동시 처리)
+// 5. FFmpeg 실행 (구간 삭제 + 화면 크롭 + MP4/GIF 출력)
 // =========================================================
-processBtn.addEventListener("click", async () => {
+const GIF_QUALITY_PRESETS = {
+  high: { fps: 15, colors: 256 },
+  good: { fps: 12, colors: 128 },
+  mid: { fps: 8, colors: 64 }
+};
+
+async function runExport(mode) {
   if (!selectedFile || !ffmpeg || !ffmpeg.loaded) return;
 
   const keepRanges = computeKeepRanges(videoDuration, deleteRanges);
@@ -772,19 +788,23 @@ processBtn.addEventListener("click", async () => {
     return;
   }
 
+  const isGif = mode === "gif";
   processBtn.disabled = true;
+  processGifBtn.disabled = true;
   progressBarFill.style.width = "0%";
   progressText.textContent = "영상을 메모리에 불러오는 중...";
   resultArea.style.display = "none";
+  resultVideo.style.display = "none";
+  resultGif.style.display = "none";
 
   const inputName = "input.mp4";
-  const outputName = "output.mp4";
+  const outputName = isGif ? "output.gif" : "output.mp4";
 
   try {
     const fileData = new Uint8Array(await selectedFile.arrayBuffer());
     await ffmpeg.writeFile(inputName, fileData);
 
-    const muteAudio = muteAudioCheckbox.checked;
+    const muteAudio = isGif ? true : muteAudioCheckbox.checked;
     const cropFilter = cropRect ? `,crop=${cropRect.w}:${cropRect.h}:${cropRect.x}:${cropRect.y}` : "";
 
     const filterParts = [];
@@ -810,30 +830,59 @@ processBtn.addEventListener("click", async () => {
 
     filterParts.push(concatFilter);
 
-    const args = ["-i", inputName, "-filter_complex", filterParts.join(";"), "-map", "[outv]"];
-
-    if (!muteAudio) {
-      args.push("-map", "[outa]");
+    let args;
+    if (isGif) {
+      const scale = parseFloat(gifScaleSelect.value) || 1;
+      const preset = GIF_QUALITY_PRESETS[gifQualitySelect.value] || GIF_QUALITY_PRESETS.good;
+      filterParts.push(
+        `[outv]fps=${preset.fps},scale=trunc(iw*${scale}/2)*2:trunc(ih*${scale}/2)*2,split[s0][s1];` +
+          `[s0]palettegen=max_colors=${preset.colors}:stats_mode=full[p];` +
+          `[s1][p]paletteuse=dither=sierra2_4a:diff_mode=rectangle[gifout]`
+      );
+      args = ["-i", inputName, "-filter_complex", filterParts.join(";"), "-map", "[gifout]", "-loop", "0", outputName];
+    } else {
+      args = ["-i", inputName, "-filter_complex", filterParts.join(";"), "-map", "[outv]"];
+      if (!muteAudio) {
+        args.push("-map", "[outa]");
+      }
+      args.push("-c:v", "libx264", "-preset", "ultrafast", "-movflags", "+faststart", outputName);
     }
 
-    args.push("-c:v", "libx264", "-preset", "ultrafast", "-movflags", "+faststart", outputName);
-
-    progressText.textContent = "FFmpeg로 영상 편집 중...";
+    progressText.textContent = isGif ? "FFmpeg로 GIF 변환 중..." : "FFmpeg로 영상 편집 중...";
     await ffmpeg.exec(args);
 
     const outputData = await ffmpeg.readFile(outputName);
-    const outputBlob = new Blob([outputData.buffer], { type: "video/mp4" });
-    const outputURL = URL.createObjectURL(outputBlob);
+    const baseName = selectedFile.name.replace(/\.[^/.]+$/, "");
 
-    resultVideo.src = outputURL;
-    downloadLink.href = outputURL;
-    downloadLink.download = `edited_${selectedFile.name.replace(/\.[^/.]+$/, "")}.mp4`;
-    resultArea.style.display = "block";
+    if (isGif) {
+      const outputBlob = new Blob([outputData.buffer], { type: "image/gif" });
+      const outputURL = URL.createObjectURL(outputBlob);
+      resultTitle.textContent = "GIF 변환 완료";
+      resultGif.src = outputURL;
+      resultGif.style.display = "block";
+      downloadLink.href = outputURL;
+      downloadLink.download = `edited_${baseName}.gif`;
+      downloadLink.textContent = "변환된 GIF 다운로드";
+      progressText.textContent = "GIF 변환이 완료되었습니다!";
+    } else {
+      const outputBlob = new Blob([outputData.buffer], { type: "video/mp4" });
+      const outputURL = URL.createObjectURL(outputBlob);
+      resultTitle.textContent = "편집 완료된 영상";
+      resultVideo.src = outputURL;
+      resultVideo.style.display = "block";
+      downloadLink.href = outputURL;
+      downloadLink.download = `edited_${baseName}.mp4`;
+      downloadLink.textContent = "편집된 MP4 다운로드";
+      progressText.textContent = "편집이 완료되었습니다!";
+    }
+
+    resultArea.style.display = "flex";
     progressBarFill.style.width = "100%";
-    progressText.textContent = "편집이 완료되었습니다!";
   } catch (error) {
-    console.error("편집 오류:", error);
-    progressText.textContent = "오류가 발생했습니다. 오디오가 없는 영상이라면 '오디오(소리) 제거하기'를 체크해 주세요.";
+    console.error("편집/변환 오류:", error);
+    progressText.textContent = isGif
+      ? "GIF 변환 중 오류가 발생했습니다."
+      : "오류가 발생했습니다. 오디오가 없는 영상이라면 '오디오(소리) 제거하기'를 체크해 주세요.";
   } finally {
     try {
       await ffmpeg.deleteFile(inputName);
@@ -842,5 +891,9 @@ processBtn.addEventListener("click", async () => {
       await ffmpeg.deleteFile(outputName);
     } catch (_) {}
     processBtn.disabled = false;
+    processGifBtn.disabled = false;
   }
-});
+}
+
+processBtn.addEventListener("click", () => runExport("mp4"));
+processGifBtn.addEventListener("click", () => runExport("gif"));
