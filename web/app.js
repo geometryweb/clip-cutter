@@ -44,8 +44,19 @@ const gifQualitySelect = document.getElementById("gif-quality-select");
 const gifPreviewPlaceholder = document.getElementById("gif-preview-placeholder");
 const processBtn = document.getElementById("process-btn");
 const processGifBtn = document.getElementById("process-gif-btn");
-const progressBarFill = document.getElementById("progress-bar-fill");
-const progressText = document.getElementById("progress-text");
+const videoProgressBarFill = document.getElementById("video-progress-bar-fill");
+const videoProgressText = document.getElementById("video-progress-text");
+const gifProgressBarFill = document.getElementById("gif-progress-bar-fill");
+const gifProgressText = document.getElementById("gif-progress-text");
+let activeExportMode = "video";
+
+function setActiveProgress(percent, text) {
+  const bar = activeExportMode === "gif" ? gifProgressBarFill : videoProgressBarFill;
+  const label = activeExportMode === "gif" ? gifProgressText : videoProgressText;
+  if (bar && typeof percent === "number") bar.style.width = `${percent}%`;
+  if (label && text) label.textContent = text;
+}
+
 const resultVideo = document.getElementById("result-video");
 const resultGif = document.getElementById("result-gif");
 const downloadVideoLink = document.getElementById("download-video-link");
@@ -57,11 +68,10 @@ function setDownloadEnabled(linkEl, enabled) {
   linkEl.style.opacity = enabled ? "1" : "0.5";
 }
 
-if (videoFormatSelect) {
+    if (videoFormatSelect) {
   videoFormatSelect.addEventListener("change", () => {
     const label = videoFormatSelect.value.toUpperCase();
-    if (videoResultTitle) videoResultTitle.textContent = `${label} 결과 미리보기`;
-    if (downloadVideoLink) downloadVideoLink.textContent = `${label} 결과 다운로드`;
+    if (downloadVideoLink) downloadVideoLink.textContent = `${label} 다운로드`;
   });
 }
 
@@ -267,7 +277,7 @@ async function getFfmpeg(showStatus = true) {
   ffmpegLoadingPromise = (async () => {
     setEngineStatus("FFmpeg 엔진 준비 중...", "");
     if (showStatus) {
-      progressText.textContent = "변환 엔진(ffmpeg.wasm) 로딩 중...";
+      videoProgressText.textContent = "변환 엔진(ffmpeg.wasm) 로딩 중...";
     }
 
     const vendorBase = "./vendor/ffmpeg";
@@ -279,8 +289,7 @@ async function getFfmpeg(showStatus = true) {
 
     instance.on("progress", ({ progress }) => {
       const percent = Math.max(0, Math.min(100, Math.round(progress * 100)));
-      progressBarFill.style.width = `${percent}%`;
-      progressText.textContent = `변환 진행 중... ${percent}%`;
+      setActiveProgress(percent, `변환 진행 중... ${percent}%`);
     });
 
     const absBase = new URL("./vendor/ffmpeg/", window.location.href).href;
@@ -303,7 +312,7 @@ async function getFfmpeg(showStatus = true) {
     ffmpeg = null;
     setEngineStatus("FFmpeg 로드 실패", "error");
     engineStatus.title = String(error && error.message ? error.message : error);
-    progressText.textContent = "FFmpeg 엔진 로드에 실패했습니다. 로컬 서버(python -m http.server 8000)로 실행했는지와 ./vendor/ffmpeg/ 경로를 확인하세요.";
+    videoProgressText.textContent = "FFmpeg 엔진 로드에 실패했습니다. 로컬 서버(python -m http.server 8000)로 실행했는지와 ./vendor/ffmpeg/ 경로를 확인하세요.";
     throw error;
   });
 
@@ -399,8 +408,10 @@ function resetAllState() {
   cropInfo.textContent = "선택 영역: 전체 화면 (원본 유지)";
   delStartInput.value = "0";
   delEndInput.value = "0";
-  progressBarFill.style.width = "0%";
-  progressText.textContent = "대기 중";
+  videoProgressBarFill.style.width = "0%";
+  videoProgressText.textContent = "대기 중";
+  gifProgressBarFill.style.width = "0%";
+  gifProgressText.textContent = "대기 중";
   clearFileBtn.disabled = true;
   processBtn.disabled = true;
   processGifBtn.disabled = true;
@@ -432,8 +443,10 @@ videoInput.addEventListener("change", (event) => {
   cropRect = null;
   renderDeleteList();
   updateCropInfoText();
-  progressBarFill.style.width = "0%";
-  progressText.textContent = "대기 중";
+  videoProgressBarFill.style.width = "0%";
+  videoProgressText.textContent = "대기 중";
+  gifProgressBarFill.style.width = "0%";
+  gifProgressText.textContent = "대기 중";
   clearFileBtn.disabled = false;
 
   videoPlayer.onloadedmetadata = () => {
@@ -810,13 +823,13 @@ async function runExport(mode) {
   }
 
   const isGif = mode === "gif";
+  activeExportMode = isGif ? "gif" : "video";
   const fmt = videoFormatSelect ? videoFormatSelect.value : "mp4";
   const fmtLabel = fmt.toUpperCase();
 
   processBtn.disabled = true;
   processGifBtn.disabled = true;
-  progressBarFill.style.width = "0%";
-  progressText.textContent = "영상을 메모리에 불러오는 중...";
+  setActiveProgress(0, "영상을 메모리에 불러오는 중...");
 
   const inputName = "input.mp4";
   const outputName = isGif ? "output.gif" : `output.${fmt}`;
@@ -877,7 +890,7 @@ async function runExport(mode) {
       }
     }
 
-    progressText.textContent = isGif ? "FFmpeg로 GIF 변환 중..." : `FFmpeg로 ${fmtLabel} 변환 중...`;
+    setActiveProgress(undefined, isGif ? "FFmpeg로 GIF 변환 중..." : `FFmpeg로 ${fmtLabel} 변환 중...`);
     await ffmpeg.exec(args);
 
     const outputData = await ffmpeg.readFile(outputName);
@@ -892,7 +905,7 @@ async function runExport(mode) {
       downloadGifLink.href = outputURL;
       downloadGifLink.download = `edited_${baseName}.gif`;
       setDownloadEnabled(downloadGifLink, true);
-      progressText.textContent = "GIF 변환이 완료되었습니다!";
+      setActiveProgress(100, "GIF 변환이 완료되었습니다!");
     } else {
       const mimeType = fmt === "webm" ? "video/webm" : fmt === "mov" ? "video/quicktime" : "video/mp4";
       const outputBlob = new Blob([outputData.buffer], { type: mimeType });
@@ -902,17 +915,18 @@ async function runExport(mode) {
       resultVideo.style.display = "block";
       downloadVideoLink.href = outputURL;
       downloadVideoLink.download = `edited_${baseName}.${fmt}`;
-      downloadVideoLink.textContent = `${fmtLabel} 결과 다운로드`;
+      downloadVideoLink.textContent = `${fmtLabel} 다운로드`;
       setDownloadEnabled(downloadVideoLink, true);
-      progressText.textContent = `${fmtLabel} 편집이 완료되었습니다!`;
+      setActiveProgress(100, `${fmtLabel} 편집이 완료되었습니다!`);
     }
-
-    progressBarFill.style.width = "100%";
   } catch (error) {
     console.error("편집/변환 오류:", error);
-    progressText.textContent = isGif
-      ? "GIF 변환 중 오류가 발생했습니다."
-      : `${fmtLabel} 변환 오류가 발생했습니다. 오디오가 없는 영상이라면 '오디오(소리) 제거하기'를 체크해 주세요.`;
+    setActiveProgress(
+      undefined,
+      isGif
+        ? "GIF 변환 중 오류가 발생했습니다."
+        : `${fmtLabel} 변환 오류가 발생했습니다. 오디오가 없는 영상이라면 '오디오(소리) 제거하기'를 체크해 주세요.`
+    );
   } finally {
     try {
       await ffmpeg.deleteFile(inputName);
