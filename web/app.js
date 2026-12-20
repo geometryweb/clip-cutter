@@ -1185,7 +1185,25 @@ async function runExport(mode, applyToPreview = false) {
     filterParts.push(concatFilter);
 
     let args;
-    if (isGif) {
+    const canStreamCopy =
+      !isGif &&
+      !cropRect &&
+      keepRanges.length === 1 &&
+      (fmt === "mp4" || fmt === "mov");
+
+    if (canStreamCopy) {
+      const seg = keepRanges[0];
+      args = [
+        "-ss", seg.start.toFixed(3),
+        "-to", seg.end.toFixed(3),
+        "-i", inputName,
+        "-c", "copy"
+      ];
+      if (muteAudio) args.push("-an");
+      if (fmt === "mp4") args.push("-movflags", "+faststart");
+      if (fmt === "mov") args.push("-f", "mov");
+      args.push(outputName);
+    } else if (isGif) {
       const scale = parseFloat(gifScaleSelect.value) || 1;
       const preset = GIF_QUALITY_PRESETS[gifQualitySelect.value] || GIF_QUALITY_PRESETS.good;
       const keepDuration = keepRanges.reduce((sum, seg) => sum + Math.max(0, seg.end - seg.start), 0);
