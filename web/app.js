@@ -122,10 +122,10 @@ const MODAL_CONTENT = {
   terms: {
     title: "이용 약관",
     body: `
-      <p><strong>Clip Cutter &amp; Cropper</strong>는 브라우저에서 직접 실행되는 무료 동영상 편집 도구입니다.</p>
-      <p>1. 본 서비스는 별도의 회원가입이나 서버 업로드 없이 사용자 기기 내에서만 동작합니다.</p>
-      <p>2. 편집된 결과물의 저작권 및 법적 책임은 파일을 업로드하고 편집하는 사용자 본인에게 있습니다.</p>
-      <p>3. 서비스는 있는 그대로 제공되며, 예기치 않은 브라우저 오류나 파일 손실에 대한 책임을 지지 않습니다.</p>
+      <p><strong>제1조 (저작권 및 소유권)</strong><br />본 소프트웨어의 저작권은 원저작자(Kim Jeongman)에게 귀속됩니다.</p>
+      <p><strong>제2조 (서비스 이용)</strong><br />본 서비스는 별도의 회원가입이나 서버 업로드 없이 사용자 브라우저 내에서만 동작하는 무료 동영상 편집 도구입니다.</p>
+      <p><strong>제3조 (편집 결과물)</strong><br />편집된 결과물의 저작권 및 법적 책임은 파일을 업로드하고 편집하는 사용자 본인에게 있습니다.</p>
+      <p><strong>제4조 (책임의 한계)</strong><br />본 소프트웨어는 있는 그대로(AS IS) 제공되며, 예기치 않은 브라우저 오류나 파일 손실에 대한 책임을 지지 않습니다.</p>
     `
   },
   privacy: {
@@ -167,9 +167,10 @@ const MODAL_CONTENT = {
     `
   },
   donate: {
-    title: "개발자에게 커피 사주기",
+    title: `<span class="modal-title-row"><span>개발자에게 커피 사주기</span><svg class="yellow-mug-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M18 8h1a4 4 0 0 1 0 8h-1" fill="none" stroke="#f59e0b" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"></path><path d="M3 8h15v9a4 4 0 0 1-4 4H7a4 4 0 0 1-4-4V8z" fill="#fde047" stroke="#eab308" stroke-width="1.8" stroke-linejoin="round"></path><path d="M7 2v3M11 2v3M15 2v3" fill="none" stroke="#eab308" stroke-width="1.8" stroke-linecap="round"></path></svg></span>`,
+    isHtmlTitle: true,
     body: `
-      <p style="text-align:center;">도구가 유용하셨다면 따뜻한 커피 한 잔으로 응원해 주세요.</p>
+      <p style="text-align:center;">도구가 유용하셨다면 따뜻한 커피 한 잔으로 응원해 주세요^^</p>
       <div class="qr-wrapper">
         <img src="resources/images/kakaopay_qr.png" alt="카카오페이 후원 QR코드" onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';" />
         <div class="qr-placeholder" style="display:none;">카카오페이 QR 이미지를<br />resources/images/kakaopay_qr.png<br />경로에 넣어주세요.</div>
@@ -185,7 +186,11 @@ const MODAL_CONTENT = {
 function openModal(key) {
   const data = MODAL_CONTENT[key];
   if (!data) return;
-  modalTitle.textContent = data.title;
+  if (data.isHtmlTitle) {
+    modalTitle.innerHTML = data.title;
+  } else {
+    modalTitle.textContent = data.title;
+  }
   modalBody.innerHTML = data.body;
   modalOverlay.classList.add("open");
 }
@@ -291,8 +296,64 @@ window.addEventListener("load", () => {
 });
 
 // =========================================================
-// 2. 동영상 파일 불러오기 및 초기화
+// 2. 동영상 파일 불러오기, 초기화 및 커스텀 컨트롤바
 // =========================================================
+const ctrlPlayBtn = document.getElementById("ctrl-play-btn");
+const ctrlSeek = document.getElementById("ctrl-seek");
+const ctrlTime = document.getElementById("ctrl-time");
+const ctrlMuteBtn = document.getElementById("ctrl-mute-btn");
+
+function formatTime(sec) {
+  if (!isFinite(sec) || sec < 0) return "0:00";
+  const m = Math.floor(sec / 60);
+  const s = Math.floor(sec % 60);
+  return `${m}:${String(s).padStart(2, "0")}`;
+}
+
+function setControlsEnabled(enabled) {
+  ctrlPlayBtn.disabled = !enabled;
+  ctrlSeek.disabled = !enabled;
+  ctrlMuteBtn.disabled = !enabled;
+}
+
+ctrlPlayBtn.addEventListener("click", () => {
+  if (!selectedFile) return;
+  if (videoPlayer.paused || videoPlayer.ended) {
+    videoPlayer.play().catch(() => {});
+  } else {
+    videoPlayer.pause();
+  }
+});
+
+videoPlayer.addEventListener("play", () => {
+  ctrlPlayBtn.innerHTML = "&#10074;&#10074;";
+});
+
+videoPlayer.addEventListener("pause", () => {
+  ctrlPlayBtn.innerHTML = "&#9654;";
+});
+
+videoPlayer.addEventListener("ended", () => {
+  ctrlPlayBtn.innerHTML = "&#9654;";
+});
+
+videoPlayer.addEventListener("timeupdate", () => {
+  if (!videoDuration) return;
+  ctrlSeek.value = videoPlayer.currentTime;
+  ctrlTime.textContent = `${formatTime(videoPlayer.currentTime)} / ${formatTime(videoDuration)}`;
+});
+
+ctrlSeek.addEventListener("input", () => {
+  if (!videoDuration) return;
+  videoPlayer.currentTime = parseFloat(ctrlSeek.value);
+  ctrlTime.textContent = `${formatTime(videoPlayer.currentTime)} / ${formatTime(videoDuration)}`;
+});
+
+ctrlMuteBtn.addEventListener("click", () => {
+  videoPlayer.muted = !videoPlayer.muted;
+  ctrlMuteBtn.innerHTML = videoPlayer.muted ? "&#128263;" : "&#128266;";
+});
+
 function resetAllState() {
   selectedFile = null;
   videoDuration = 0;
@@ -305,6 +366,11 @@ function resetAllState() {
   videoInput.value = "";
   videoPlayer.removeAttribute("src");
   videoPlayer.load();
+  ctrlPlayBtn.innerHTML = "&#9654;";
+  ctrlSeek.value = 0;
+  ctrlSeek.max = 100;
+  ctrlTime.textContent = "0:00 / 0:00";
+  setControlsEnabled(false);
   cropCtx.clearRect(0, 0, cropOverlay.width, cropOverlay.height);
   videoInfo.textContent = "선택된 파일이 없습니다.";
   cropInfo.textContent = "선택 영역: 전체 화면 (원본 유지)";
@@ -345,6 +411,10 @@ videoInput.addEventListener("change", (event) => {
     videoInfo.textContent = `파일명: ${file.name} | 해상도: ${videoPlayer.videoWidth}x${videoPlayer.videoHeight} | 길이: ${videoDuration.toFixed(2)}초`;
     delEndInput.max = videoDuration.toFixed(2);
     delStartInput.max = videoDuration.toFixed(2);
+    ctrlSeek.max = videoDuration;
+    ctrlSeek.value = 0;
+    ctrlTime.textContent = `0:00 / ${formatTime(videoDuration)}`;
+    setControlsEnabled(true);
     syncOverlaySize();
 
     if (ffmpeg && ffmpeg.loaded) {
@@ -355,17 +425,15 @@ videoInput.addEventListener("change", (event) => {
 
 function syncOverlaySize() {
   const w = videoPlayer.clientWidth;
-  const h = Math.max(0, videoPlayer.clientHeight - 40);
+  const h = videoPlayer.clientHeight;
   cropOverlay.width = w;
   cropOverlay.height = h;
   cropOverlay.style.width = `${w}px`;
   cropOverlay.style.height = `${h}px`;
 
-  // 기존 크롭 영역이 있으면 다시 그림
   if (cropRect && videoPlayer.videoWidth > 0 && videoPlayer.videoHeight > 0) {
-    const scaleX = videoPlayer.clientWidth / videoPlayer.videoWidth;
-    const scaleY = videoPlayer.clientHeight / videoPlayer.videoHeight;
-    drawCropBox(cropRect.x * scaleX, cropRect.y * scaleY, cropRect.w * scaleX, cropRect.h * scaleY);
+    const box = getDisplayBoxFromCropRect();
+    drawCropBox(box.x, box.y, box.w, box.h);
   }
 }
 
@@ -376,62 +444,39 @@ window.addEventListener("resize", () => {
 });
 
 // =========================================================
-// 3. 마우스 / 터치 드래그로 화면 선택 영역(Crop) 지정
+// 3. 마우스 / 터치 드래그 크롭 (자유 이동 + 8개 조절점 리사이즈 + 새 영역)
 // =========================================================
-function getPointerPos(e) {
-  const rect = cropOverlay.getBoundingClientRect();
-  const clientX = e.touches && e.touches.length ? e.touches[0].clientX : e.changedTouches && e.changedTouches.length ? e.changedTouches[0].clientX : e.clientX;
-  const clientY = e.touches && e.touches.length ? e.touches[0].clientY : e.changedTouches && e.changedTouches.length ? e.changedTouches[0].clientY : e.clientY;
+const HANDLE_SIZE = 10;
+const HANDLE_HIT = 14;
+let dragMode = null; // "draw" | "move" | "nw" | "n" | "ne" | "e" | "se" | "s" | "sw" | "w"
+let origBox = null;
+let currentBox = null; // 표시 좌표 { x, y, w, h }
+
+function getDisplayBoxFromCropRect() {
+  const scaleX = cropOverlay.width / videoPlayer.videoWidth;
+  const scaleY = cropOverlay.height / videoPlayer.videoHeight;
   return {
-    x: Math.max(0, Math.min(clientX - rect.left, cropOverlay.width)),
-    y: Math.max(0, Math.min(clientY - rect.top, cropOverlay.height))
+    x: cropRect.x * scaleX,
+    y: cropRect.y * scaleY,
+    w: cropRect.w * scaleX,
+    h: cropRect.h * scaleY
   };
 }
 
-function handleDragStart(e) {
-  if (!selectedFile) return;
-  const pos = getPointerPos(e);
-  dragStartX = pos.x;
-  dragStartY = pos.y;
-  isDragging = true;
-}
-
-function handleDragMove(e) {
-  if (!isDragging) return;
-  if (e.cancelable) e.preventDefault();
-  const pos = getPointerPos(e);
-  const x = Math.min(dragStartX, pos.x);
-  const y = Math.min(dragStartY, pos.y);
-  const w = Math.abs(pos.x - dragStartX);
-  const h = Math.abs(pos.y - dragStartY);
-  drawCropBox(x, y, w, h);
-}
-
-function handleDragEnd(e) {
-  if (!isDragging) return;
-  isDragging = false;
-  const pos = getPointerPos(e);
-
-  const displayX = Math.min(dragStartX, pos.x);
-  const displayY = Math.min(dragStartY, pos.y);
-  const displayW = Math.abs(pos.x - dragStartX);
-  const displayH = Math.abs(pos.y - dragStartY);
-
-  if (displayW < 10 || displayH < 10) {
-    cropCtx.clearRect(0, 0, cropOverlay.width, cropOverlay.height);
+function commitDisplayBoxToCropRect(box) {
+  if (!box || box.w < 10 || box.h < 10 || !videoPlayer.videoWidth || !videoPlayer.videoHeight) {
     cropRect = null;
     updateCropInfoText();
     return;
   }
-
-  const scaleX = videoPlayer.videoWidth / videoPlayer.clientWidth;
-  const scaleY = videoPlayer.videoHeight / videoPlayer.clientHeight;
+  const scaleX = videoPlayer.videoWidth / cropOverlay.width;
+  const scaleY = videoPlayer.videoHeight / cropOverlay.height;
 
   // H.264(MP4) 인코딩 오류 방지를 위해 가로/세로는 짝수로 보정
-  const realX = Math.max(0, Math.floor((displayX * scaleX) / 2) * 2);
-  const realY = Math.max(0, Math.floor((displayY * scaleY) / 2) * 2);
-  let realW = Math.floor((displayW * scaleX) / 2) * 2;
-  let realH = Math.floor((displayH * scaleY) / 2) * 2;
+  const realX = Math.max(0, Math.floor((box.x * scaleX) / 2) * 2);
+  const realY = Math.max(0, Math.floor((box.y * scaleY) / 2) * 2);
+  let realW = Math.floor((box.w * scaleX) / 2) * 2;
+  let realH = Math.floor((box.h * scaleY) / 2) * 2;
 
   if (realX + realW > videoPlayer.videoWidth) {
     realW = Math.floor((videoPlayer.videoWidth - realX) / 2) * 2;
@@ -442,30 +487,166 @@ function handleDragEnd(e) {
 
   if (realW < 2 || realH < 2) {
     cropRect = null;
-    cropCtx.clearRect(0, 0, cropOverlay.width, cropOverlay.height);
   } else {
     cropRect = { x: realX, y: realY, w: realW, h: realH };
   }
   updateCropInfoText();
 }
 
+function getHandles(box) {
+  const { x, y, w, h } = box;
+  const mx = x + w / 2;
+  const my = y + h / 2;
+  return [
+    { name: "nw", x: x, y: y, cursor: "nwse-resize" },
+    { name: "n", x: mx, y: y, cursor: "ns-resize" },
+    { name: "ne", x: x + w, y: y, cursor: "nesw-resize" },
+    { name: "e", x: x + w, y: my, cursor: "ew-resize" },
+    { name: "se", x: x + w, y: y + h, cursor: "nwse-resize" },
+    { name: "s", x: mx, y: y + h, cursor: "ns-resize" },
+    { name: "sw", x: x, y: y + h, cursor: "nesw-resize" },
+    { name: "w", x: x, y: my, cursor: "ew-resize" }
+  ];
+}
+
+function hitTest(px, py, box) {
+  if (!box) return { mode: "draw", cursor: "crosshair" };
+  const handles = getHandles(box);
+  for (const h of handles) {
+    if (Math.abs(px - h.x) <= HANDLE_HIT && Math.abs(py - h.y) <= HANDLE_HIT) {
+      return { mode: h.name, cursor: h.cursor };
+    }
+  }
+  if (px >= box.x && px <= box.x + box.w && py >= box.y && py <= box.y + box.h) {
+    return { mode: "move", cursor: "move" };
+  }
+  return { mode: "draw", cursor: "crosshair" };
+}
+
+function getPointerPos(e) {
+  const rect = cropOverlay.getBoundingClientRect();
+  const src =
+    e.touches && e.touches.length
+      ? e.touches[0]
+      : e.changedTouches && e.changedTouches.length
+        ? e.changedTouches[0]
+        : e;
+  return {
+    x: Math.max(0, Math.min(src.clientX - rect.left, cropOverlay.width)),
+    y: Math.max(0, Math.min(src.clientY - rect.top, cropOverlay.height))
+  };
+}
+
+function handleDragStart(e) {
+  if (!selectedFile) return;
+  const pos = getPointerPos(e);
+  const activeBox = cropRect ? getDisplayBoxFromCropRect() : null;
+  const hit = hitTest(pos.x, pos.y, activeBox);
+
+  dragMode = hit.mode;
+  dragStartX = pos.x;
+  dragStartY = pos.y;
+  origBox = activeBox ? { ...activeBox } : null;
+  currentBox = activeBox ? { ...activeBox } : null;
+  isDragging = true;
+}
+
+function handleDragMove(e) {
+  if (!selectedFile) return;
+  const pos = getPointerPos(e);
+
+  if (!isDragging) {
+    const activeBox = cropRect ? getDisplayBoxFromCropRect() : null;
+    const hit = hitTest(pos.x, pos.y, activeBox);
+    cropOverlay.style.cursor = hit.cursor;
+    return;
+  }
+
+  if (e.cancelable) e.preventDefault();
+  const cw = cropOverlay.width;
+  const ch = cropOverlay.height;
+  const dx = pos.x - dragStartX;
+  const dy = pos.y - dragStartY;
+
+  if (dragMode === "draw") {
+    const x = Math.min(dragStartX, pos.x);
+    const y = Math.min(dragStartY, pos.y);
+    const w = Math.abs(pos.x - dragStartX);
+    const h = Math.abs(pos.y - dragStartY);
+    currentBox = { x, y, w, h };
+  } else if (dragMode === "move" && origBox) {
+    const nx = Math.max(0, Math.min(origBox.x + dx, cw - origBox.w));
+    const ny = Math.max(0, Math.min(origBox.y + dy, ch - origBox.h));
+    currentBox = { x: nx, y: ny, w: origBox.w, h: origBox.h };
+  } else if (origBox) {
+    let left = origBox.x;
+    let top = origBox.y;
+    let right = origBox.x + origBox.w;
+    let bottom = origBox.y + origBox.h;
+    const minSize = 20;
+
+    if (dragMode.includes("w")) left = Math.max(0, Math.min(origBox.x + dx, right - minSize));
+    if (dragMode.includes("e")) right = Math.min(cw, Math.max(origBox.x + origBox.w + dx, left + minSize));
+    if (dragMode.includes("n")) top = Math.max(0, Math.min(origBox.y + dy, bottom - minSize));
+    if (dragMode.includes("s")) bottom = Math.min(ch, Math.max(origBox.y + origBox.h + dy, top + minSize));
+
+    currentBox = { x: left, y: top, w: right - left, h: bottom - top };
+  }
+
+  if (currentBox) {
+    drawCropBox(currentBox.x, currentBox.y, currentBox.w, currentBox.h);
+  }
+}
+
+function handleDragEnd() {
+  if (!isDragging) return;
+  isDragging = false;
+  dragMode = null;
+
+  if (!currentBox || currentBox.w < 10 || currentBox.h < 10) {
+    cropCtx.clearRect(0, 0, cropOverlay.width, cropOverlay.height);
+    cropRect = null;
+    currentBox = null;
+    updateCropInfoText();
+    return;
+  }
+
+  commitDisplayBoxToCropRect(currentBox);
+  if (cropRect) {
+    const snapped = getDisplayBoxFromCropRect();
+    drawCropBox(snapped.x, snapped.y, snapped.w, snapped.h);
+  }
+}
+
 cropOverlay.addEventListener("mousedown", handleDragStart);
-cropOverlay.addEventListener("mousemove", handleDragMove);
-cropOverlay.addEventListener("mouseup", handleDragEnd);
-cropOverlay.addEventListener("mouseleave", handleDragEnd);
+window.addEventListener("mousemove", handleDragMove);
+window.addEventListener("mouseup", handleDragEnd);
 
 cropOverlay.addEventListener("touchstart", handleDragStart, { passive: true });
-cropOverlay.addEventListener("touchmove", handleDragMove, { passive: false });
-cropOverlay.addEventListener("touchend", handleDragEnd);
+window.addEventListener("touchmove", handleDragMove, { passive: false });
+window.addEventListener("touchend", handleDragEnd);
 
 function drawCropBox(x, y, w, h) {
   cropCtx.clearRect(0, 0, cropOverlay.width, cropOverlay.height);
   cropCtx.fillStyle = "rgba(0, 0, 0, 0.5)";
   cropCtx.fillRect(0, 0, cropOverlay.width, cropOverlay.height);
   cropCtx.clearRect(x, y, w, h);
+
+  // 선택 영역 테두리
   cropCtx.strokeStyle = "#38bdf8";
   cropCtx.lineWidth = 2;
   cropCtx.strokeRect(x, y, w, h);
+
+  // 8개 조절점 그리기
+  const handles = getHandles({ x, y, w, h });
+  const half = HANDLE_SIZE / 2;
+  handles.forEach((pt) => {
+    cropCtx.fillStyle = "#ffffff";
+    cropCtx.fillRect(pt.x - half, pt.y - half, HANDLE_SIZE, HANDLE_SIZE);
+    cropCtx.strokeStyle = "#0284c7";
+    cropCtx.lineWidth = 2;
+    cropCtx.strokeRect(pt.x - half, pt.y - half, HANDLE_SIZE, HANDLE_SIZE);
+  });
 }
 
 function updateCropInfoText() {
@@ -478,6 +659,7 @@ function updateCropInfoText() {
 
 resetCropBtn.addEventListener("click", () => {
   cropRect = null;
+  currentBox = null;
   cropCtx.clearRect(0, 0, cropOverlay.width, cropOverlay.height);
   updateCropInfoText();
 });

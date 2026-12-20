@@ -151,7 +151,7 @@ textarea {
   box-shadow: var(--shadow-sm);
   position: sticky;
   top: 20px;
-  min-height: calc(100vh - 50px);
+  height: calc(100vh - 40px);
   z-index: 20;
 }
 
@@ -472,13 +472,66 @@ textarea {
 /* 비디오 미리보기 및 드래그 크롭 영역 */
 .video-stage {
   display: flex;
-  justify-content: center;
+  flex-direction: column;
   align-items: center;
+  justify-content: center;
   background-color: #0f172a;
   border-radius: 8px;
   padding: 8px;
   min-height: 180px;
   border: 1px solid var(--accent-border);
+  gap: 8px;
+}
+
+.custom-video-controls {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 12px;
+  background-color: #1e293b;
+  border-radius: 6px;
+  color: #f1f5f9;
+  font-size: 13px;
+}
+
+.ctrl-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 34px;
+  height: 30px;
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  border-radius: 6px;
+  background-color: rgba(255, 255, 255, 0.1);
+  color: #ffffff;
+  font-size: 13px;
+  cursor: pointer;
+  flex-shrink: 0;
+  transition: background-color 0.15s ease;
+}
+
+.ctrl-btn:hover:not(:disabled) {
+  background-color: rgba(255, 255, 255, 0.22);
+}
+
+.ctrl-btn:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+.ctrl-seek {
+  flex: 1;
+  min-width: 0;
+  accent-color: #38bdf8;
+  cursor: pointer;
+}
+
+.ctrl-time {
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  color: #e2e8f0;
+  font-size: 13px;
 }
 
 #video-wrapper {
@@ -723,8 +776,20 @@ textarea {
 .modal-footer {
   margin-top: 16px;
   display: flex;
-  justify-content: flex-end;
+  justify-content: center;
   gap: 8px;
+}
+
+.modal-title-row {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.yellow-mug-icon {
+  width: 22px;
+  height: 22px;
+  vertical-align: middle;
 }
 
 .qr-wrapper {
