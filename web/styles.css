@@ -520,11 +520,56 @@ textarea {
   cursor: not-allowed;
 }
 
-.ctrl-seek {
+.ctrl-seek-wrap {
+  position: relative;
   flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+}
+
+.ctrl-seek {
+  width: 100%;
   min-width: 0;
   accent-color: #38bdf8;
   cursor: pointer;
+}
+
+.seek-context-menu {
+  position: absolute;
+  bottom: calc(100% + 10px);
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  gap: 6px;
+  padding: 6px;
+  background-color: #1e293b;
+  border: 1px solid #38bdf8;
+  border-radius: 8px;
+  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.45);
+  z-index: 40;
+  white-space: nowrap;
+}
+
+.seek-context-menu[hidden] {
+  display: none;
+}
+
+.seek-menu-btn {
+  padding: 5px 10px;
+  border: 1px solid rgba(56, 189, 248, 0.45);
+  border-radius: 6px;
+  background-color: rgba(56, 189, 248, 0.16);
+  color: #f8fafc;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background-color 0.15s ease;
+}
+
+.seek-menu-btn:hover {
+  background-color: #0284c7;
+  border-color: #38bdf8;
 }
 
 .ctrl-time {

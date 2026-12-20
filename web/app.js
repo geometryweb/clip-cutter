@@ -368,6 +368,46 @@ const ctrlPlayBtn = document.getElementById("ctrl-play-btn");
 const ctrlSeek = document.getElementById("ctrl-seek");
 const ctrlTime = document.getElementById("ctrl-time");
 const ctrlMuteBtn = document.getElementById("ctrl-mute-btn");
+const seekContextMenu = document.getElementById("seek-context-menu");
+const seekMenuStart = document.getElementById("seek-menu-start");
+const seekMenuEnd = document.getElementById("seek-menu-end");
+
+function showSeekContextMenu() {
+  if (!seekContextMenu || !selectedFile || !videoDuration) return;
+  const ratio = Math.max(0, Math.min(1, parseFloat(ctrlSeek.value) / videoDuration));
+  // 슬라이더 위치 근처에 표시하되 양쪽 끝에서 잘리지 않게 제한
+  const clampedPct = Math.max(18, Math.min(82, ratio * 100));
+  seekContextMenu.style.left = `${clampedPct}%`;
+  seekContextMenu.hidden = false;
+}
+
+function hideSeekContextMenu() {
+  if (seekContextMenu) seekContextMenu.hidden = true;
+}
+
+ctrlSeek.addEventListener("pointerup", showSeekContextMenu);
+ctrlSeek.addEventListener("touchend", showSeekContextMenu);
+
+if (seekMenuStart) {
+  seekMenuStart.addEventListener("click", () => {
+    delStartInput.value = videoPlayer.currentTime.toFixed(2);
+    hideSeekContextMenu();
+  });
+}
+
+if (seekMenuEnd) {
+  seekMenuEnd.addEventListener("click", () => {
+    delEndInput.value = videoPlayer.currentTime.toFixed(2);
+    hideSeekContextMenu();
+  });
+}
+
+document.addEventListener("click", (e) => {
+  if (!seekContextMenu || seekContextMenu.hidden) return;
+  if (!seekContextMenu.contains(e.target) && e.target !== ctrlSeek) {
+    hideSeekContextMenu();
+  }
+});
 
 function formatTime(sec) {
   if (!isFinite(sec) || sec < 0) return "0:00";

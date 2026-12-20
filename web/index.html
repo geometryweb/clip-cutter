@@ -163,7 +163,13 @@
             <!-- 영상 아래 분리된 커스텀 컨트롤바 (영상을 가리지 않음) -->
             <div id="custom-controls" class="custom-video-controls">
               <button type="button" id="ctrl-play-btn" class="ctrl-btn" title="재생/일시정지" disabled>&#9654;</button>
-              <input type="range" id="ctrl-seek" class="ctrl-seek" min="0" max="100" step="0.01" value="0" disabled />
+              <div class="ctrl-seek-wrap">
+                <input type="range" id="ctrl-seek" class="ctrl-seek" min="0" max="100" step="0.01" value="0" disabled />
+                <div id="seek-context-menu" class="seek-context-menu" hidden>
+                  <button type="button" id="seek-menu-start" class="seek-menu-btn">시작 시간으로 설정</button>
+                  <button type="button" id="seek-menu-end" class="seek-menu-btn">종료 시간으로 설정</button>
+                </div>
+              </div>
               <span id="ctrl-time" class="ctrl-time">0:00 / 0:00</span>
               <button type="button" id="ctrl-mute-btn" class="ctrl-btn" title="음소거" disabled>&#128266;</button>
             </div>
