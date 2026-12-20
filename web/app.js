@@ -207,47 +207,87 @@ modalOverlay.addEventListener("click", (e) => {
 });
 
 // =========================================================
-// 1. FFmpeg 엔진 초기화 (./vendor/ffmpeg/ 폴더에서 로드)
+// 1. FFmpeg 엔진 초기화 (video_to_gif 동일 방식: 절대 URL + 동적 스크립트 로드)
 // =========================================================
+let ffmpegLoadingPromise = null;
+
 function setEngineStatus(text, stateClass = "") {
   engineStatus.textContent = text;
   engineStatus.className = "status-badge";
   if (stateClass) engineStatus.classList.add(stateClass);
 }
 
-async function initFFmpeg() {
-  try {
-    if (typeof FFmpegWASM === "undefined") {
-      throw new Error("FFmpegWASM 스크립트가 로드되지 않았습니다.");
+function loadExternalScript(url) {
+  return new Promise((resolve, reject) => {
+    const existing = document.querySelector(`script[src="${url}"]`);
+    if (existing) {
+      resolve();
+      return;
     }
-    const { FFmpeg } = FFmpegWASM;
-    ffmpeg = new FFmpeg();
+    const s = document.createElement("script");
+    s.src = url;
+    s.crossOrigin = "anonymous";
+    s.onload = resolve;
+    s.onerror = () => reject(new Error(`스크립트를 불러오지 못했습니다: ${url}`));
+    document.head.appendChild(s);
+  });
+}
 
-    ffmpeg.on("progress", ({ progress }) => {
+async function getFfmpeg(showStatus = true) {
+  if (ffmpeg && ffmpeg.loaded) return ffmpeg;
+  if (ffmpegLoadingPromise) return ffmpegLoadingPromise;
+
+  ffmpegLoadingPromise = (async () => {
+    setEngineStatus("FFmpeg 엔진 준비 중...", "");
+    if (showStatus) {
+      progressText.textContent = "변환 엔진(ffmpeg.wasm) 로딩 중...";
+    }
+
+    const vendorBase = "./vendor/ffmpeg";
+    await loadExternalScript(`${vendorBase}/ffmpeg.js`);
+    await loadExternalScript(`${vendorBase}/util.js`);
+
+    const { FFmpeg } = window.FFmpegWASM;
+    const instance = new FFmpeg();
+
+    instance.on("progress", ({ progress }) => {
       const percent = Math.max(0, Math.min(100, Math.round(progress * 100)));
       progressBarFill.style.width = `${percent}%`;
       progressText.textContent = `변환 진행 중... ${percent}%`;
     });
 
-    await ffmpeg.load({
-      coreURL: "./vendor/ffmpeg/ffmpeg-core.js",
-      wasmURL: "./vendor/ffmpeg/ffmpeg-core.wasm"
+    const absBase = new URL("./vendor/ffmpeg/", window.location.href).href;
+    await instance.load({
+      coreURL: `${absBase}ffmpeg-core.js`,
+      wasmURL: `${absBase}ffmpeg-core.wasm`
     });
 
+    ffmpeg = instance;
     setEngineStatus("FFmpeg 엔진 준비 완료", "ready");
+    engineStatus.title = "모든 동영상 형식 변환 준비 완료";
     if (selectedFile) {
       processBtn.disabled = false;
     }
-  } catch (error) {
-    console.error("FFmpeg 로드 실패:", error);
+    return instance;
+  })().catch((error) => {
+    console.error("[ffmpeg.wasm load error]", error);
+    ffmpegLoadingPromise = null;
+    ffmpeg = null;
     setEngineStatus("FFmpeg 로드 실패", "error");
+    engineStatus.title = String(error && error.message ? error.message : error);
     progressText.textContent = "FFmpeg 엔진 로드에 실패했습니다. 로컬 서버(python -m http.server 8000)로 실행했는지와 ./vendor/ffmpeg/ 경로를 확인하세요.";
-  }
+    throw error;
+  });
+
+  return ffmpegLoadingPromise;
 }
 
 window.addEventListener("DOMContentLoaded", () => {
   initTheme();
-  initFFmpeg();
+});
+
+window.addEventListener("load", () => {
+  getFfmpeg(false).catch(() => {});
 });
 
 // =========================================================
