@@ -173,30 +173,36 @@
             <span id="crop-info" class="crop-info-text">선택 영역: 전체 화면 (원본 유지)</span>
             <button type="button" id="reset-crop-btn" class="btn btn-secondary btn-eq">영역 초기화</button>
           </div>
+
+          <div class="inline-trim-box">
+            <p class="step-desc trim-desc-row">
+              <span>삭제할 구간 추가 (앞, 뒤, 중간): 영상에서 제거하고 싶은 시작 시간과 종료 시간을 지정해 목록에 추가하세요.</span>
+              <span class="help-tooltip" tabindex="0" aria-label="도움말">?
+                <span class="tooltip-popup">진행 조절 버튼을 드래그해서 위치를 옮긴 후 "시작 현재시간" 또는 "종료 현재시간"을 클릭하면 그 위치의 시간이 자동 입력되고, 구간 추가를 누르면 됩니다. 자를 부분은 계속 추가할 수 있습니다.</span>
+              </span>
+            </p>
+
+            <div class="range-grid">
+              <div class="range-field">
+                <label for="del-start">시작(초)</label>
+                <input type="number" id="del-start" step="0.1" min="0" value="0" />
+              </div>
+              <button type="button" id="set-start-current" class="btn btn-secondary btn-eq">시작 현재시간</button>
+
+              <div class="range-field">
+                <label for="del-end">종료(초)</label>
+                <input type="number" id="del-end" step="0.1" min="0" value="0" />
+              </div>
+              <button type="button" id="set-end-current" class="btn btn-secondary btn-eq">종료 현재시간</button>
+
+              <button type="button" id="add-delete-range-btn" class="btn btn-primary btn-eq">구간 추가</button>
+            </div>
+          </div>
         </section>
 
-        <!-- 3. 삭제할 구간(앞, 뒤, 중간) 등록 영역 -->
+        <!-- 3. 삭제 예정 구간 목록 -->
         <section id="trim-section" class="step-card">
-          <h2 class="step-title">3. 삭제할 구간 추가 (앞, 뒤, 중간)</h2>
-          <p class="step-desc">영상에서 제거하고 싶은 시작 시간과 종료 시간을 지정해 목록에 추가하세요.</p>
-
-          <div class="range-grid">
-            <div class="range-field">
-              <label for="del-start">시작(초)</label>
-              <input type="number" id="del-start" step="0.1" min="0" value="0" />
-            </div>
-            <button type="button" id="set-start-current" class="btn btn-secondary btn-eq">시작 현재시간</button>
-
-            <div class="range-field">
-              <label for="del-end">종료(초)</label>
-              <input type="number" id="del-end" step="0.1" min="0" value="0" />
-            </div>
-            <button type="button" id="set-end-current" class="btn btn-secondary btn-eq">종료 현재시간</button>
-
-            <button type="button" id="add-delete-range-btn" class="btn btn-primary btn-eq">구간 추가</button>
-          </div>
-
-          <h3 class="delete-list-title">삭제 예정 구간 목록</h3>
+          <h2 class="step-title">3. 삭제 예정 구간 목록</h2>
           <ul id="delete-list" class="delete-list">
             <li class="empty-item">추가된 삭제 구간이 없습니다.</li>
           </ul>
