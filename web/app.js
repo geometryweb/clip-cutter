@@ -9,6 +9,7 @@ let deleteRanges = [];
 
 // 화면 크롭(Crop) 영역 (원본 영상 픽셀 기준, null이면 전체 화면 유지)
 let cropRect = null;
+let cropAppliedPreview = false;
 let isDragging = false;
 let dragStartX = 0;
 let dragStartY = 0;
@@ -50,9 +51,11 @@ function updateCropApplyButton(box) {
 if (cropApplyBtn) {
   cropApplyBtn.addEventListener("click", (e) => {
     e.stopPropagation();
-    if (!cropRect || !selectedFile || !ffmpeg || !ffmpeg.loaded) return;
+    if (!cropRect || !selectedFile) return;
+    cropAppliedPreview = true;
     cropApplyBtn.hidden = true;
-    runExport("video", true);
+    const box = getDisplayBoxFromCropRect();
+    drawCropBox(box.x, box.y, box.w, box.h);
   });
 }
 
@@ -800,6 +803,7 @@ function getPointerPos(e) {
 
 function handleDragStart(e) {
   if (!selectedFile) return;
+  cropAppliedPreview = false;
   const pos = getPointerPos(e);
   const activeBox = cropRect ? getDisplayBoxFromCropRect() : null;
   const hit = hitTest(pos.x, pos.y, activeBox);
@@ -892,6 +896,16 @@ window.addEventListener("touchend", handleDragEnd);
 
 function drawCropBox(x, y, w, h) {
   cropCtx.clearRect(0, 0, cropOverlay.width, cropOverlay.height);
+  if (cropAppliedPreview) {
+    // 비파괴 크롭 미리보기: 선택 영역 바깥을 완전히 가려 삭제된 것처럼 표시
+    cropCtx.fillStyle = "#0f172a";
+    cropCtx.fillRect(0, 0, cropOverlay.width, cropOverlay.height);
+    cropCtx.clearRect(x, y, w, h);
+    cropCtx.strokeStyle = "#38bdf8";
+    cropCtx.lineWidth = 2;
+    cropCtx.strokeRect(x, y, w, h);
+    return;
+  }
   cropCtx.fillStyle = "rgba(0, 0, 0, 0.5)";
   cropCtx.fillRect(0, 0, cropOverlay.width, cropOverlay.height);
   cropCtx.clearRect(x, y, w, h);
@@ -923,6 +937,7 @@ function updateCropInfoText() {
 
 resetCropBtn.addEventListener("click", () => {
   cropRect = null;
+  cropAppliedPreview = false;
   currentBox = null;
   cropCtx.clearRect(0, 0, cropOverlay.width, cropOverlay.height);
   updateCropApplyButton(null);
