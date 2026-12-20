@@ -246,6 +246,7 @@ modalOverlay.addEventListener("click", (e) => {
 // =========================================================
 // 1. FFmpeg 엔진 초기화 (video_to_gif 동일 방식: 절대 URL + 동적 스크립트 로드)
 // =========================================================
+let lastLogBuffer = "";
 let ffmpegLoadingPromise = null;
 
 function setEngineStatus(text, stateClass = "") {
@@ -286,6 +287,10 @@ async function getFfmpeg(showStatus = true) {
 
     const { FFmpeg } = window.FFmpegWASM;
     const instance = new FFmpeg();
+
+    instance.on("log", ({ message }) => {
+      if (message) lastLogBuffer += message + "\n";
+    });
 
     instance.on("progress", ({ progress }) => {
       const percent = Math.max(0, Math.min(100, Math.round(progress * 100)));
@@ -838,7 +843,22 @@ async function runExport(mode) {
     const fileData = new Uint8Array(await selectedFile.arrayBuffer());
     await ffmpeg.writeFile(inputName, fileData);
 
-    const muteAudio = isGif ? true : muteAudioCheckbox.checked;
+    let muteAudio = isGif ? true : muteAudioCheckbox.checked;
+
+    // 사용자가 오디오 제거를 체크하지 않았을 때, 원본에 오디오 트랙이 있는지 자동 감지
+    if (!isGif && !muteAudio) {
+      lastLogBuffer = "";
+      try {
+        await ffmpeg.exec(["-i", inputName]);
+      } catch (_) {
+        // -i만 주면 출력 파일 없음으로 종료코드 1을 반환하지만 로그에 스트림 정보가 모두 찍힘
+      }
+      const hasAudio = /Stream\s+#\d+:\d+.*:\s*Audio:/i.test(lastLogBuffer);
+      if (!hasAudio) {
+        muteAudio = true;
+      }
+    }
+
     const cropFilter = cropRect ? `,crop=${cropRect.w}:${cropRect.h}:${cropRect.x}:${cropRect.y}` : "";
 
     const filterParts = [];
