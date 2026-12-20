@@ -309,13 +309,13 @@ class SlideMenu(QFrame):
         self.setObjectName("slideMenu")
         self._anchor = anchor_widget
         self._is_open = False
-        self._menu_width = 230
-        self._menu_height = 290
+        self._menu_width = 246
+        self._menu_height = 360
         self.hide()
 
         layout = QVBoxLayout(self)
-        layout.setContentsMargins(10, 10, 10, 10)
-        layout.setSpacing(6)
+        layout.setContentsMargins(12, 12, 12, 12)
+        layout.setSpacing(8)
 
         row_mode = QHBoxLayout()
         row_mode.addWidget(QLabel("화면 모드"))
