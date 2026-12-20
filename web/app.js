@@ -392,22 +392,24 @@ ctrlSeek.addEventListener("touchend", showSeekContextMenu);
 if (seekMenuCutLeft) {
   seekMenuCutLeft.addEventListener("click", () => {
     const end = parseFloat(videoPlayer.currentTime.toFixed(2));
+    hideSeekContextMenu();
     if (end > 0) {
       deleteRanges.push({ start: 0, end });
       renderDeleteList();
+      runExport("video");
     }
-    hideSeekContextMenu();
   });
 }
 
 if (seekMenuCutRight) {
   seekMenuCutRight.addEventListener("click", () => {
     const start = parseFloat(videoPlayer.currentTime.toFixed(2));
+    hideSeekContextMenu();
     if (videoDuration > start) {
       deleteRanges.push({ start, end: videoDuration });
       renderDeleteList();
+      runExport("video");
     }
-    hideSeekContextMenu();
   });
 }
 
