@@ -455,8 +455,9 @@ class SlideMenu(QFrame):
     open_modal_requested = Signal(str)
 
     def __init__(self, parent, anchor_widget: QWidget, settings: dict):
-        super().__init__(parent)
+        super().__init__(parent, Qt.WindowType.Tool | Qt.WindowType.FramelessWindowHint)
         self.setObjectName("slideMenu")
+        self.setAttribute(Qt.WidgetAttribute.WA_ShowWithoutActivating, True)
         self._anchor = anchor_widget
         self._is_open = False
         self._menu_width = 250
@@ -516,9 +517,9 @@ class SlideMenu(QFrame):
         self.close_menu() if self._is_open else self.open_menu()
 
     def open_menu(self):
-        anchor_pos = self._anchor.mapTo(self.parentWidget(), self._anchor.rect().bottomRight())
-        x = max(8, anchor_pos.x() - self._menu_width)
-        y = anchor_pos.y() + 4
+        anchor_global = self._anchor.mapToGlobal(self._anchor.rect().bottomRight())
+        x = anchor_global.x() - self._menu_width
+        y = anchor_global.y() + 4
         self.setGeometry(x, y, self._menu_width, 0)
         self.show()
         self.raise_()
