@@ -1,16 +1,10 @@
 import functools
 import http.server
-import os
 import socketserver
 import sys
 import threading
+import webbrowser
 from pathlib import Path
-
-from PySide6.QtCore import QUrl, Qt
-from PySide6.QtGui import QIcon
-from PySide6.QtWebEngineCore import QWebEngineDownloadRequest, QWebEngineProfile
-from PySide6.QtWebEngineWidgets import QWebEngineView
-from PySide6.QtWidgets import QApplication, QFileDialog, QMainWindow
 
 APP_TITLE = "Clip Cutter & Cropper"
 
@@ -21,17 +15,12 @@ def get_base_dir() -> Path:
     return Path(__file__).resolve().parent
 
 
-def get_resources_path(*parts: str) -> str:
-    return str(get_base_dir().joinpath("resources", *parts))
-
-
 def get_web_dir() -> Path:
     base = get_base_dir()
     candidate = base.parent / "web"
     if candidate.exists():
         return candidate
-    fallback = base / "web"
-    return fallback
+    return base / "web"
 
 
 class QuietHandler(http.server.SimpleHTTPRequestHandler):
@@ -48,52 +37,24 @@ def start_local_server(web_dir: Path):
     return httpd, port
 
 
-class ClipCutterWindow(QMainWindow):
-    def __init__(self, port: int):
-        super().__init__()
-        self.setWindowTitle(APP_TITLE)
-        self.resize(1120, 820)
-
-        icon_path = get_resources_path("icons", "title_icon.ico")
-        if os.path.exists(icon_path):
-            self.setWindowIcon(QIcon(icon_path))
-
-        self.web_view = QWebEngineView(self)
-        self.setCentralWidget(self.web_view)
-
-        profile = QWebEngineProfile.defaultProfile()
-        profile.downloadRequested.connect(self._on_download_requested)
-
-        self.web_view.load(QUrl(f"http://127.0.0.1:{port}/index.html"))
-
-    def _on_download_requested(self, download: QWebEngineDownloadRequest):
-        suggested = download.downloadFileName() or "edited_clip.mp4"
-        save_path, _ = QFileDialog.getSaveFileName(
-            self, "파일 저장", suggested, "All Files (*)"
-        )
-        if not save_path:
-            download.cancel()
-            return
-        p = Path(save_path)
-        download.setDownloadDirectory(str(p.parent))
-        download.setDownloadFileName(p.name)
-        download.accept()
-
-
 def main():
     web_dir = get_web_dir()
+    if not web_dir.exists():
+        print(f"웹 폴더를 찾을 수 없습니다: {web_dir}")
+        sys.exit(1)
+
     httpd, port = start_local_server(web_dir)
+    url = f"http://127.0.0.1:{port}/index.html"
+    print(f"{APP_TITLE} 로컬 서버 실행 중: {url}")
+    print("종료하려면 이 창에서 Ctrl+C를 누르세요.")
+    webbrowser.open(url)
 
-    app = QApplication(sys.argv)
-    icon_path = get_resources_path("icons", "title_icon.ico")
-    if os.path.exists(icon_path):
-        app.setWindowIcon(QIcon(icon_path))
-
-    win = ClipCutterWindow(port)
-    win.show()
-    exit_code = app.exec()
-    httpd.shutdown()
-    sys.exit(exit_code)
+    try:
+        threading.Event().wait()
+    except KeyboardInterrupt:
+        print("\n서버를 종료합니다.")
+    finally:
+        httpd.shutdown()
 
 
 if __name__ == "__main__":
