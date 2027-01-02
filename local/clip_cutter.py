@@ -954,13 +954,18 @@ class ClipCutterWindow(QMainWindow):
             if not out_path:
                 return
             mute = self.chk_mute.isChecked()
-            if len(keep_ranges) == 1 and fmt in ("mp4", "mov", "avi", "mkv"):
+            if len(keep_ranges) == 1:
                 s, e = keep_ranges[0]
-                args = [ffmpeg_bin, "-y", "-ss", f"{s:.3f}", "-to", f"{e:.3f}", "-i", str(src), "-c", "copy"]
+                dur = max(0.05, e - s)
+                args = [ffmpeg_bin, "-y", "-i", str(src), "-ss", f"{s:.3f}", "-t", f"{dur:.3f}"]
                 if mute:
                     args.append("-an")
-                if fmt == "mp4":
-                    args += ["-movflags", "+faststart"]
+                if fmt == "webm":
+                    args += ["-c:v", "libvpx", "-b:v", "1M", "-cpu-used", "4"]
+                else:
+                    args += ["-c:v", "libx264", "-preset", "ultrafast"]
+                    if fmt == "mp4":
+                        args += ["-movflags", "+faststart"]
                 args.append(out_path)
             else:
                 parts = []
