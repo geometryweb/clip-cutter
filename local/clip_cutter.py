@@ -245,6 +245,7 @@ class FilmstripWidget(QWidget):
     cut_right_requested = Signal(float)
     undo_requested = Signal()
     redo_requested = Signal()
+    reset_requested = Signal()
 
     def __init__(self, parent=None):
         super().__init__(parent)
@@ -308,8 +309,9 @@ class FilmstripWidget(QWidget):
         menu = QMenu(self)
         act_left = menu.addAction("왼쪽 자르기")
         act_right = menu.addAction("오른쪽 자르기")
-        act_undo = menu.addAction("이전으로 되돌리기")
-        act_redo = menu.addAction("다시 적용")
+        act_undo = menu.addAction("이전으로 되돌리기 (Ctrl+Z)")
+        act_redo = menu.addAction("다시 적용 (Ctrl+Y)")
+        act_reset = menu.addAction("처음으로")
         menu.addAction("취소")
 
         chosen = menu.exec(self.mapToGlobal(event.position().toPoint()))
@@ -321,6 +323,8 @@ class FilmstripWidget(QWidget):
             self.undo_requested.emit()
         elif chosen == act_redo:
             self.redo_requested.emit()
+        elif chosen == act_reset:
+            self.reset_requested.emit()
 
 
 class ThumbWorker(QThread):
@@ -568,6 +572,7 @@ class ClipCutterWindow(QMainWindow):
 
         self.setWindowTitle(APP_TITLE)
         self.resize(960, 760)
+        self.setAcceptDrops(True)
         icon_path = get_resources_path("icons", "title_icon.ico")
         if os.path.exists(icon_path):
             self.setWindowIcon(QIcon(icon_path))
@@ -627,7 +632,7 @@ class ClipCutterWindow(QMainWindow):
         fl.setContentsMargins(12, 10, 12, 10)
         self.file_edit = QLineEdit()
         self.file_edit.setReadOnly(True)
-        self.file_edit.setPlaceholderText("동영상 파일을 선택하세요 (MP4, WebM, MOV, MKV)")
+        self.file_edit.setPlaceholderText("동영상 파일을 선택하거나 여기에 드래그하세요 (MP4, WebM, MOV, AVI, MKV)")
         btn_browse = QPushButton("파일 선택")
         btn_browse.setObjectName("primaryBtn")
         btn_browse.setFixedWidth(104)
@@ -677,6 +682,7 @@ class ClipCutterWindow(QMainWindow):
         self.filmstrip.cut_right_requested.connect(self._cut_right)
         self.filmstrip.undo_requested.connect(self._undo)
         self.filmstrip.redo_requested.connect(self._redo)
+        self.filmstrip.reset_requested.connect(self._reset_cuts)
         pl.addWidget(self.filmstrip)
         cl.addWidget(prev_box, 1)
 
@@ -693,13 +699,15 @@ class ClipCutterWindow(QMainWindow):
         vt.setObjectName("sectionTitle")
         vl.addWidget(vt)
         vo_row = QHBoxLayout()
-        self.chk_mute = QCheckBox("오디오(소리) 제거하기")
+        self.chk_mute = QCheckBox("오디오(소리) 제거")
         vo_row.addWidget(self.chk_mute, 1)
         vo_row.addWidget(QLabel("변환 형식"))
         self.video_fmt_combo = QComboBox()
+        self.video_fmt_combo.addItem("원본과 동일", "same")
         self.video_fmt_combo.addItem("MP4 (.mp4)", "mp4")
         self.video_fmt_combo.addItem("WebM (.webm)", "webm")
         self.video_fmt_combo.addItem("MOV (.mov)", "mov")
+        self.video_fmt_combo.addItem("AVI (.avi)", "avi")
         vo_row.addWidget(self.video_fmt_combo)
         vl.addLayout(vo_row)
         self.btn_export_video = QPushButton("편집 실행")
@@ -763,11 +771,8 @@ class ClipCutterWindow(QMainWindow):
         self.slide_menu.always_on_top_changed.connect(self._set_always_on_top)
         self.slide_menu.open_modal_requested.connect(self._open_modal)
 
-    def _browse_file(self):
-        path, _ = QFileDialog.getOpenFileName(
-            self, "동영상 선택", "", "Video Files (*.mp4 *.webm *.mov *.mkv);;All Files (*)"
-        )
-        if not path:
+    def _load_video_file(self, path: str):
+        if not path or not os.path.isfile(path):
             return
         self.selected_file = path
         self.file_edit.setText(path)
@@ -778,6 +783,44 @@ class ClipCutterWindow(QMainWindow):
         self.player.setSource(QUrl.fromLocalFile(path))
         self.player.pause()
         self.btn_play.setText("재생")
+
+    def _browse_file(self):
+        path, _ = QFileDialog.getOpenFileName(
+            self, "동영상 선택", "", "Video Files (*.mp4 *.webm *.mov *.avi *.mkv *.wmv *.flv *.m4v);;All Files (*)"
+        )
+        if path:
+            self._load_video_file(path)
+
+    def dragEnterEvent(self, event):
+        if event.mimeData().hasUrls():
+            for url in event.mimeData().urls():
+                if url.isLocalFile() and Path(url.toLocalFile()).suffix.lower() in (
+                    ".mp4", ".webm", ".mov", ".avi", ".mkv", ".wmv", ".flv", ".m4v"
+                ):
+                    event.acceptProposedAction()
+                    return
+        event.ignore()
+
+    def dropEvent(self, event):
+        for url in event.mimeData().urls():
+            if url.isLocalFile():
+                local_path = url.toLocalFile()
+                if Path(local_path).suffix.lower() in (
+                    ".mp4", ".webm", ".mov", ".avi", ".mkv", ".wmv", ".flv", ".m4v"
+                ):
+                    self._load_video_file(local_path)
+                    event.acceptProposedAction()
+                    return
+
+    def keyPressEvent(self, event):
+        if event.modifiers() & Qt.KeyboardModifier.ControlModifier:
+            if event.key() == Qt.Key.Key_Z:
+                self._undo()
+                return
+            if event.key() == Qt.Key.Key_Y:
+                self._redo()
+                return
+        super().keyPressEvent(event)
 
     def _toggle_play(self):
         if self.player.playbackState() == QMediaPlayer.PlaybackState.PlayingState:
@@ -852,6 +895,14 @@ class ClipCutterWindow(QMainWindow):
         self.delete_ranges = self.redo_stack.pop()
         self.filmstrip.set_delete_ranges(self.delete_ranges)
 
+    def _reset_cuts(self):
+        if not self.delete_ranges:
+            return
+        self._save_history()
+        self.delete_ranges = []
+        self.filmstrip.set_delete_ranges([])
+        self.player.setPosition(0)
+
     def _update_elapsed(self):
         total = int(max(0, time.time() - self.start_time))
         text = f"{total // 60:02d}분 {total % 60:02d}초"
@@ -895,13 +946,15 @@ class ClipCutterWindow(QMainWindow):
             args = [ffmpeg_bin, "-y", "-i", str(src), "-filter_complex", ";".join(parts), "-map", "[gifout]", "-loop", "0", out_path]
         else:
             fmt = self.video_fmt_combo.currentData()
+            if fmt == "same":
+                fmt = src.suffix.lstrip(".").lower() or "mp4"
             out_path, _ = QFileDialog.getSaveFileName(
                 self, "영상 저장", str(src.with_name(f"edited_{src.stem}.{fmt}")), f"{fmt.upper()} (*.{fmt})"
             )
             if not out_path:
                 return
             mute = self.chk_mute.isChecked()
-            if len(keep_ranges) == 1 and fmt in ("mp4", "mov"):
+            if len(keep_ranges) == 1 and fmt in ("mp4", "mov", "avi", "mkv"):
                 s, e = keep_ranges[0]
                 args = [ffmpeg_bin, "-y", "-ss", f"{s:.3f}", "-to", f"{e:.3f}", "-i", str(src), "-c", "copy"]
                 if mute:
